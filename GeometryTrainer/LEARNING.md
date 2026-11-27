@@ -1,4 +1,4 @@
-# Understanding the Phase 1 code
+# Understanding the GeometryTrainer code
 
 ## 1. A class describes an object
 
@@ -18,9 +18,9 @@ To change the rectangle, call a **method**:
 rectangle.Resize(8, 3);
 ```
 
-`Resize` validates both numbers before changing either property. If a number is zero or negative, it throws an `ArgumentOutOfRangeException`; the old rectangle stays unchanged. The tests demonstrate how exception handling catches invalid values. The desktop controls restrict inputs to the visible grid's range of 1–12.
+`Resize` validates both numbers before changing either property. If a number is zero or negative, it throws an `ArgumentOutOfRangeException` and keeps the previous dimensions. The tests demonstrate how exception handling catches invalid values. The desktop controls accept whole numbers between 1 and the current grid size.
 
-The reusable model does not know about a 12 × 12 screen. It can represent any positive integer sides. The desktop ViewModel applies the screen's limit.
+The reusable model represents any positive integer sides. The desktop ViewModel applies the current grid limit.
 
 ## 2. Mathematical calculations belong in Core
 
@@ -105,7 +105,7 @@ Numeric control or slider
 
 `RectangleGrid` inherits from Avalonia's `Control`. Its `Render` method draws actual lines, a filled blue rectangle, labels and four blue circles. It calculates screen positions, not mathematical perimeter or area. Both screen axes use the same cell size, so one square unit stays square.
 
-`SideA` and `SideB` are Avalonia **styled properties**. Their bindings receive the ViewModel dimensions. `AffectsRender` asks Avalonia to redraw when either one changes.
+`Selection` and `GridSize` are Avalonia **styled properties**. Their bindings receive the rectangle and grid size from the ViewModel. `AffectsRender` asks Avalonia to redraw when either one changes.
 
 `MainWindow.axaml.cs` handles a few keyboard events. It forwards dimension changes to the ViewModel and opens/closes help. It contains no geometry formulas. This small amount of view-specific code is appropriate with MVVM.
 
@@ -119,4 +119,12 @@ The tests cover known rectangle/square results, invalid sides, atomic resizing, 
 dotnet test GeometryTrainer.Tests/GeometryTrainer.Tests.csproj
 ```
 
-Phase 1 stops here. JSON state, exercises, statistics and corner dragging will be designed after you approve the foundation.
+## 8. Exercises, dragging and saved progress
+
+`ExerciseGenerator` enumerates possible answers within the current grid and difficulty. A series cycles through perimeter and area tasks for squares, rectangles, and matching cards. The opening examples follow the teacher's screenshots. Later targets are chosen from the available answers. `Exercise.IsCorrect` uses the same calculator as learning mode and also requires equal sides for a square.
+
+`TrainingSession` controls the exercise sequence. `ScoreManager` uses a list to store how many mistakes came before each solved exercise. The list gives the completed count and keeps points reproducible after reload. An exercise that has already been solved cannot be counted again.
+
+`RectangleGrid` uses pointer events to find the blue corner or edge under the cursor. It converts pixels to whole cells and calls `GridRectangle.ResizeCorner` or `ResizeSide`. The snapped dimensions go back to the ViewModel that the sliders use.
+
+`JsonStateStore` uses `System.Text.Json` to serialize a `TrainingState`. That snapshot includes settings, the rectangle and the exercise series. It is validated before use. The desktop catches read and write errors and displays Russian messages in the settings dialog.

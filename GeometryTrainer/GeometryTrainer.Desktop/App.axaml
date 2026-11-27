@@ -3,10 +3,65 @@
              x:Class="GeometryTrainer.Desktop.App"
              RequestedThemeVariant="Light">
 
+    <Application.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.ThemeDictionaries>
+          <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="TrainerShell">#F4F6FA</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSurface">White</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerBorder">#E5EAF1</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerText">#1C2B46</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerMuted">#738197</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerBlue">#3478F6</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerGreen">#36875F</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerTint">#EDF4FF</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSoft">#F5F8FD</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSoftText">#536985</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerInfo">#3864A3</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSecondary">#EEF3FA</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSecondaryText">#385274</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSelection">#EAF5DF</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSelectionText">#47732B</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerInput">#F6F8FC</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerInputBorder">#DFE6F0</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerDivider">#E9EDF3</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerIconSurface">#EBF2FF</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerValueSurface">#EEF4FF</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerRetrySurface">#FFF4DF</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerRetryText">#794A12</SolidColorBrush>
+          </ResourceDictionary>
+          <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="TrainerShell">#111827</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSurface">#1B2639</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerBorder">#35465F</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerText">#EDF3FD</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerMuted">#A9BAD3</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerBlue">#8AB8FF</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerGreen">#82D5A2</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerTint">#253653</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSoft">#243247</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSoftText">#C1D0E7</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerInfo">#A6CBFF</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSecondary">#293B55</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSecondaryText">#DCE9FC</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSelection">#344A32</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerSelectionText">#C6F398</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerInput">#26354C</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerInputBorder">#425471</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerDivider">#35465F</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerIconSurface">#233656</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerValueSurface">#2B3F61</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerRetrySurface">#473623</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerRetryText">#FFD79A</SolidColorBrush>
+          </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
+          </ResourceDictionary>
+    </Application.Resources>
     <Application.Styles>
         <FluentTheme>
             <FluentTheme.Palettes>
                 <ColorPaletteResources x:Key="Light" Accent="#3478F6" />
+                <ColorPaletteResources x:Key="Dark" Accent="#8AB8FF" />
             </FluentTheme.Palettes>
         </FluentTheme>
         <StyleInclude Source="avares://GeometryTrainer.Desktop/Styles/Theme.axaml" />

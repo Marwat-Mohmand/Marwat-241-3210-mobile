@@ -1,6 +1,39 @@
-# Phase 1 verification
+# GeometryTrainer verification
 
-## Final verification, 12 November 2026
+## Quiz layout revision, 28 November 2026
+
+The .NET 10 Release build completed with zero warnings and zero errors. All **42 unit tests** and **20 native Avalonia checks** passed.
+
+The native checks covered the perimeter, area and matching screens, wrong-answer retries, the fixed green action button changing from «Проверить» to «Далее», advancing by click and Enter, and reopening a solved question from a save. At 800 × 620, the full quiz grid and all three matching pairs fit above the footer.
+
+## Teacher feedback revision, 27 November 2026
+
+The .NET 10 Release build completed with zero warnings and errors. All **42 unit tests** passed, including the six exercise formats, the 24-question series, both resize modes, and reading a save from the previous version.
+
+Fifteen checks in a native Avalonia window verified the worked example, corner and edge dragging, a square that keeps equal sides, and the first three quiz tasks. The checks also verified that incorrect pairs can be corrected, scores update once, and saving and switching modes preserve quiz progress.
+
+With the default settings and a fresh series, the first three answers are a 4 × 4 square for perimeter 16, a 3 × 4 rectangle for area 12, and the perimeter pairs 4 × 2 → 12, 6 × 2 → 16, and 5 × 2 → 14. The Yandex sample was unavailable during verification. The three attached screenshots supplied the exercise format.
+
+## All phases, 15 November 2026
+
+The final solution built on Windows x64 with .NET SDK 10.0.404 and Avalonia 12.1.6. The build reported **0 warnings and 0 errors**. All **34 xUnit tests passed** with 0 failures and 0 skips. The native Avalonia smoke check passed all **20 assertions**.
+
+| Phase | Evidence |
+| --- | --- |
+| 1 · Existing work | The Russian desktop window launched. The learning screen still showed 6 × 4, perimeter 20 and area 24. Numeric fields and sliders stayed synchronized and fractional input was rejected. The original 14 tests passed. |
+| 2 · Learning and testing | Learning showed worked formulas. Testing showed a target and hid worked results. A wrong answer allowed retry, a correct answer enabled «Далее», and targets at all difficulty levels had a solution. |
+| 3 · Dragging | Real mouse input moved the bottom-right corner from 6 × 4 to 8 × 5, with perimeter 26 and area 40. Unit tests exercised all four corners and the grid edges. The native check also verified that the drag checkbox disables pointer resizing. |
+| 4 · Scores | A correct retry earned 5 points. First-try solutions earned 10. The progress bar advanced, double scoring was rejected, and the ten-exercise series could be reviewed before starting a new one. |
+| 5 · Settings and JSON | Dark mode applied to the controls and grid. The application rejected grid size 3, tested both 4 × 4 and 20 × 20, and restored a saved 18 × 16 rectangle after shrinking the grid. JSON restored the mode, difficulty, active question, scores and settings. Corrupt JSON displayed an error and preserved the current state. |
+| 6 · Verification and university demo | The solution and test suite passed. The real executable opened, the native smoke check exercised bindings and input, and the final light and dark renders showed complete score cards at the default window size. The demo script and English walkthrough are in [DEMO.md](DEMO.md) and [LEARNING.md](LEARNING.md). |
+
+Enter checked the current question. F1 opened help, and Esc closed help and settings. The two existing VS Code profiles resolve to the desktop project and output. The full executable was launched directly in this run. An interactive VS Code F5 session was outside this test.
+
+The first drag simulation passed control-relative coordinates to an API expecting window-relative coordinates. After correcting the simulation, both the native assertions and a real mouse drag passed. Visual review also caught the score card falling partly below the default window edge. The testing controls were compacted and the final render shows the full score card.
+
+To reproduce the automated check from the GeometryTrainer folder, run `dotnet build GeometryTrainer.slnx` and `dotnet test GeometryTrainer.slnx --no-build`.
+
+## Phase 1 verification, 12 November 2026
 
 **PHASE 1 COMPLETE.** Verified on Windows x64 with .NET SDK 10.0.404 and Avalonia 12.1.6.
 

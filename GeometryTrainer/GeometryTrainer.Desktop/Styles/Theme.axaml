@@ -1,15 +1,75 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:GeometryTrainer.Desktop.Views">
   <Style Selector="Window">
     <Setter Property="FontFamily" Value="avares://Avalonia.Fonts.Inter/Assets#Inter" />
-    <Setter Property="FontSize" Value="14" /><Setter Property="Foreground" Value="#1C2B46" />
-    <Setter Property="Background" Value="#F4F6FA" />
+    <Setter Property="FontSize" Value="14" /><Setter Property="Foreground" Value="{DynamicResource TrainerText}" />
+    <Setter Property="Background" Value="{DynamicResource TrainerShell}" />
   </Style>
   <Style Selector="Border.card">
-    <Setter Property="Background" Value="White" /><Setter Property="CornerRadius" Value="20" />
-    <Setter Property="BorderBrush" Value="#E5EAF1" /><Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource TrainerSurface}" /><Setter Property="CornerRadius" Value="20" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TrainerBorder}" /><Setter Property="BorderThickness" Value="1" />
   </Style>
-  <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="#738197" /></Style>
-  <Style Selector="TextBlock.caption"><Setter Property="Foreground" Value="#738197" /><Setter Property="FontSize" Value="12" /></Style>
+  <Style Selector="Border.card.question">
+    <Setter Property="BorderBrush" Value="{DynamicResource TrainerInputBorder}" />
+    <Setter Property="Padding" Value="20,13" />
+  </Style>
+  <Style Selector="Border.windowHeader">
+    <Setter Property="Padding" Value="30,14" />
+  </Style>
+  <Style Selector="StackPanel.pageContent">
+    <Setter Property="Margin" Value="24,16,24,14" />
+    <Setter Property="Spacing" Value="14" />
+  </Style>
+  <Style Selector="Window.compact Border.windowHeader">
+    <Setter Property="Padding" Value="24,8" />
+  </Style>
+  <Style Selector="Window.compact Border.card.question">
+    <Setter Property="Padding" Value="20,8" />
+  </Style>
+  <Style Selector="Window.compact StackPanel.pageContent">
+    <Setter Property="Margin" Value="24,10,24,5" />
+    <Setter Property="Spacing" Value="8" />
+  </Style>
+  <Style Selector="Border.quizFooter">
+    <Setter Property="Background" Value="{DynamicResource TrainerSurface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TrainerBorder}" />
+  </Style>
+  <Style Selector="Border.quizFooter.correct">
+    <Setter Property="Background" Value="{DynamicResource TrainerSelection}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TrainerGreen}" />
+  </Style>
+  <Style Selector="Border.quizFooter.correct TextBlock.quizFeedback">
+    <Setter Property="Foreground" Value="{DynamicResource TrainerSelectionText}" />
+  </Style>
+  <Style Selector="Border.quizFooter.retry">
+    <Setter Property="Background" Value="{DynamicResource TrainerRetrySurface}" />
+  </Style>
+  <Style Selector="Border.quizFooter.retry TextBlock.quizFeedback">
+    <Setter Property="Foreground" Value="{DynamicResource TrainerRetryText}" />
+  </Style>
+  <Style Selector="views|RectangleGrid">
+    <Setter Property="Height" Value="360" />
+  </Style>
+  <Style Selector="views|RectangleGrid.quizBoard">
+    <Setter Property="Height" Value="273" />
+    <Setter Property="ShowAxis" Value="False" />
+  </Style>
+  <Style Selector="Window.tall views|RectangleGrid.quizBoard">
+    <Setter Property="Height" Value="350" />
+  </Style>
+  <Style Selector="Window.compact views|RectangleGrid.quizBoard">
+    <Setter Property="Height" Value="207" />
+  </Style>
+  <Style Selector="views|RectangleGrid.preview">
+    <Setter Property="Height" Value="56" />
+    <Setter Property="Width" Value="66" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Window.compact views|RectangleGrid.preview">
+    <Setter Property="Height" Value="50" />
+  </Style>
+  <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{DynamicResource TrainerMuted}" /></Style>
+  <Style Selector="TextBlock.caption"><Setter Property="Foreground" Value="{DynamicResource TrainerMuted}" /><Setter Property="FontSize" Value="12" /></Style>
   <Style Selector="TextBlock.section"><Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
   <Style Selector="Button">
     <Setter Property="CornerRadius" Value="11" /><Setter Property="Padding" Value="16,11" /><Setter Property="Cursor" Value="Hand" />
@@ -21,13 +81,50 @@
   <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="#A8DF4F" /><Setter Property="Foreground" Value="#213811" />
   </Style>
-  <Style Selector="Button.secondary">
-    <Setter Property="Background" Value="#EEF3FA" /><Setter Property="Foreground" Value="#385274" />
+  <Style Selector="Button.quizAction">
+    <Setter Property="Background" Value="#247637" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="MinHeight" Value="45" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
+  <Style Selector="Button.quizAction:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1C642D" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.quizAction:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TrainerSecondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource TrainerMuted}" />
+  </Style>
+  <Style Selector="Button.secondary">
+    <Setter Property="Background" Value="{DynamicResource TrainerSecondary}" /><Setter Property="Foreground" Value="{DynamicResource TrainerSecondaryText}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.secondary.selected">
+    <Setter Property="Background" Value="{DynamicResource TrainerSelection}" />
+    <Setter Property="Foreground" Value="{DynamicResource TrainerSelectionText}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.secondary.selected:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TrainerSelection}" />
+    <Setter Property="Foreground" Value="{DynamicResource TrainerSelectionText}" />
+  </Style>
+  <Style Selector="Button.matchCard">
+    <Setter Property="Height" Value="79" />
+  </Style>
+  <Style Selector="Window.compact Button.matchCard">
+    <Setter Property="Height" Value="68" />
+  </Style>
+  <Style Selector="Button.matchCard:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TrainerSoft}" />
+    <Setter Property="Foreground" Value="{DynamicResource TrainerSoftText}" />
+  </Style>
+  <Style Selector="StackPanel.dimensionControls"><Setter Property="Spacing" Value="10" /></Style>
+  <Style Selector="StackPanel.dimensionControls.testing"><Setter Property="Spacing" Value="5" /></Style>
   <Style Selector="Slider"><Setter Property="Foreground" Value="#3975EF" /></Style>
   <Style Selector="NumericUpDown">
-    <Setter Property="CornerRadius" Value="10" /><Setter Property="Background" Value="#F6F8FC" />
-    <Setter Property="BorderBrush" Value="#DFE6F0" />
+    <Setter Property="CornerRadius" Value="10" /><Setter Property="Background" Value="{DynamicResource TrainerInput}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TrainerInputBorder}" />
   </Style>
 </Styles>

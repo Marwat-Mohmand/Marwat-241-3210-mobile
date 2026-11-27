@@ -6,91 +6,206 @@
         x:DataType="vm:MainWindowViewModel"
         Title="Геометрия — периметр и площадь прямоугольника"
         Width="1180" Height="850" MinWidth="800" MinHeight="620"
-        WindowStartupLocation="CenterScreen">
-  <Grid RowDefinitions="Auto,*">
-    <Border Background="White" BorderBrush="#E5EAF1" BorderThickness="0,0,0,1" Padding="30,14">
+        WindowStartupLocation="CenterScreen" RequestedThemeVariant="{Binding RequestedTheme}" SizeChanged="WindowSizeChanged">
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Border Classes="windowHeader" Background="{DynamicResource TrainerSurface}" BorderBrush="{DynamicResource TrainerBorder}" BorderThickness="0,0,0,1"
+            IsEnabled="{Binding CanInteract}">
       <Grid ColumnDefinitions="Auto,*,Auto">
-        <Border Background="#EBF2FF" CornerRadius="13" Width="46" Height="46">
+        <Border Background="{DynamicResource TrainerIconSurface}" CornerRadius="13" Width="46" Height="46">
           <Path Data="M 11,13 L 34,13 L 34,32 L 11,32 Z M 11,27 L 16,27 L 16,32"
-                Stroke="#3478F6" StrokeThickness="2" Width="46" Height="46" />
+                Stroke="{DynamicResource TrainerBlue}" StrokeThickness="2" Width="46" Height="46" />
         </Border>
         <StackPanel Grid.Column="1" Margin="13,0,0,0" Spacing="3" VerticalAlignment="Center">
           <TextBlock Text="Геометрия · просто" FontSize="18" FontWeight="Bold" />
-          <TextBlock Text="Исследуй. Изменяй. Понимай." Classes="caption" />
+          <TextBlock Text="Периметр и площадь" Classes="caption" />
         </StackPanel>
-        <Button Grid.Column="2" Content="?  Как заниматься" Classes="secondary" Command="{Binding ShowHelpCommand}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Настройки" Classes="secondary" Command="{Binding SettingsCommand}" />
+          <Button Content="?  Как заниматься" Classes="secondary" Command="{Binding ShowHelpCommand}" />
+        </StackPanel>
       </Grid>
     </Border>
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="30,22,30,24" Spacing="22" MaxWidth="1400">
-        <Grid ColumnDefinitions="*,Auto">
-          <StackPanel Spacing="8">
+    <Border Grid.Row="1" Background="{DynamicResource TrainerSurface}" BorderBrush="{DynamicResource TrainerBorder}"
+            BorderThickness="0,0,0,1" Padding="24,8" IsEnabled="{Binding CanInteract}">
+      <StackPanel MaxWidth="1060" Spacing="8">
+        <Grid ColumnDefinitions="Auto,*">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button Content="Режим обучения" Classes="secondary" Classes.selected="{Binding IsLearning}"
+                    Command="{Binding ShowLearningCommand}" Click="ScrollToTop" Padding="12,7" />
+            <Button Content="Проверка знаний" Classes="secondary" Classes.selected="{Binding IsTesting}"
+                    Command="{Binding ShowTestingCommand}" Click="ScrollToTop" Padding="12,7" />
+          </StackPanel>
+          <TextBlock Grid.Column="1" Text="{Binding QuizScoreSummary}" IsVisible="{Binding IsTesting}"
+                     HorizontalAlignment="Right" VerticalAlignment="Center" Classes="caption" />
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsTesting}">
+          <TextBlock Text="{Binding QuizQuestion}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <ProgressBar Grid.Column="1" Value="{Binding Completed}" Maximum="{Binding SeriesLength}"
+                       Height="7" Margin="14,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TrainerGreen}"
+                       AutomationProperties.Name="{Binding QuizQuestion}" />
+        </Grid>
+      </StackPanel>
+    </Border>
+    <ScrollViewer x:Name="MainScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  IsEnabled="{Binding CanInteract}">
+      <StackPanel Classes="pageContent" MaxWidth="1060">
+          <StackPanel Spacing="6" IsVisible="{Binding IsLearning}">
             <TextBlock Text="Периметр и площадь" FontSize="30" FontWeight="Bold" />
             <TextBlock Text="Меняй стороны прямоугольника и наблюдай, как работают формулы." Classes="muted" TextWrapping="Wrap" />
           </StackPanel>
-          <Border Grid.Column="1" Background="#EAF5DF" CornerRadius="20" Padding="14,8" VerticalAlignment="Top" Margin="14,0,0,0">
-            <TextBlock Text="●  Режим обучения" Foreground="#47732B" FontSize="12" FontWeight="SemiBold" />
+          <Border Classes="card question" IsVisible="{Binding IsTesting}">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel VerticalAlignment="Center" Spacing="4">
+                <TextBlock x:Name="QuizHeading" Text="{Binding QuizTitle}" FontSize="26" FontWeight="Bold"
+                           TextWrapping="Wrap" Focusable="True" />
+                <TextBlock Text="{Binding QuizInstruction}" Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+              <Border Grid.Column="1" IsVisible="{Binding ShowsGrid}" Background="{DynamicResource TrainerValueSurface}"
+                      Margin="18,0,0,0" Padding="14,7" CornerRadius="12">
+                <StackPanel Spacing="1" MinWidth="146">
+                  <TextBlock Text="{Binding QuizTargetLabel}" Classes="caption" HorizontalAlignment="Center" />
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
+                    <TextBlock Text="{Binding QuizTarget}" FontSize="36" LineHeight="39" FontWeight="Bold"
+                               Foreground="{DynamicResource TrainerBlue}" />
+                    <TextBlock Text="{Binding QuizTargetUnit}" FontSize="13" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
           </Border>
-        </Grid>
-        <Grid ColumnDefinitions="*,22,310" RowDefinitions="Auto,20,Auto">
-          <Border Classes="card" Padding="22,20">
+        <Grid ColumnDefinitions="*,14,290" RowDefinitions="Auto,Auto,Auto">
+          <Border Classes="card" Padding="16,13" IsVisible="{Binding ShowsGrid}">
             <Grid RowDefinitions="Auto,Auto,*,Auto">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="Твоя фигура" Classes="section" />
-                <Border Grid.Column="1" Background="#EEF4FF" CornerRadius="8" Padding="10,4">
-                  <TextBlock Text="{Binding DimensionsText}" Foreground="#3478F6" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding GridTitle}" Classes="section" />
+                <Border Grid.Column="1" Background="{DynamicResource TrainerValueSurface}" CornerRadius="8" Padding="10,4">
+                  <TextBlock Text="{Binding DimensionsText}" Foreground="{DynamicResource TrainerBlue}" FontWeight="SemiBold" />
                 </Border>
               </Grid>
               <TextBlock Grid.Row="1" Text="Одна клетка — одна единица длины" Classes="caption" Margin="0,7,0,0" />
-              <views:RectangleGrid Grid.Row="2" SideA="{Binding RectangleWidth}" SideB="{Binding RectangleHeight}"
-                                   Height="360" Focusable="True" KeyDown="GridKeyDown"
+              <views:RectangleGrid Grid.Row="2" GridSize="{Binding GridSize}" Selection="{Binding GridSelection}"
+                                   ByPoints="{Binding DragsPoints}" KeepSquare="{Binding IsSquareTask}"
+                                   IsDark="{Binding IsDarkTheme}" IsEnabled="{Binding CanEditRectangle}"
+                                   Classes.quizBoard="{Binding IsTesting}"
+                                   RectangleResized="GridRectangleResized" Focusable="True" KeyDown="GridKeyDown"
                                    AutomationProperties.Name="Прямоугольник на сетке. Стрелки вправо и влево меняют ширину, вверх и вниз — высоту." />
-              <Border Grid.Row="3" Background="#F5F8FD" CornerRadius="10" Padding="12,10">
+              <Border Grid.Row="3" Background="{DynamicResource TrainerSoft}" CornerRadius="10" Padding="12,8"
+                      IsVisible="{Binding IsLearning}">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding CellCountText}" Foreground="#536985" FontSize="12" />
-                  <TextBlock Grid.Column="1" Text="Сетка 12 × 12" Classes="caption" />
+                  <TextBlock Text="{Binding CellCountText}" IsVisible="{Binding IsLearning}" Foreground="{DynamicResource TrainerSoftText}" FontSize="12" />
+                  <TextBlock Grid.Column="1" Text="{Binding GridSizeText}" Classes="caption" />
                 </Grid>
               </Border>
             </Grid>
           </Border>
-          <Border Grid.Column="2" Classes="card" Padding="23,22">
-            <StackPanel Spacing="10">
-              <TextBlock Text="Размеры прямоугольника" Classes="section" TextWrapping="Wrap" />
-              <TextBlock Text="Двигай ползунки или вводи числа." Classes="caption" TextWrapping="Wrap" />
+          <Border Grid.ColumnSpan="3" Classes="card" Padding="18,14" IsVisible="{Binding IsMatching}">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,12,*">
+                <TextBlock Text="Фигуры" Classes="section" VerticalAlignment="Center" />
+                <Grid Grid.Column="2" ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding MatchingUnit}" Classes="section" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Content="Сбросить пары" Command="{Binding ClearPairsCommand}" Classes="secondary"
+                          IsVisible="{Binding CanEditPairs}" Padding="8,4" Margin="8,0,0,0" />
+                </Grid>
+              </Grid>
+              <Grid ColumnDefinitions="*,12,*">
+                <ItemsControl ItemsSource="{Binding MatchingFigures}" IsEnabled="{Binding CanEditPairs}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MatchingFigureViewModel">
+                      <Button Command="{Binding SelectCommand}" Classes="secondary matchCard" Classes.selected="{Binding Selected}"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,6"
+                              AutomationProperties.Name="{Binding AccessibleName}">
+                        <Grid ColumnDefinitions="66,*">
+                          <views:RectangleGrid Classes="preview" IsPreview="True" IsHitTestVisible="False"
+                                               Selection="{Binding PreviewShape}" />
+                          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Dimensions}" Classes="caption" />
+                            <TextBlock Text="{Binding PairText}" FontSize="12" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl Grid.Column="2" ItemsSource="{Binding MatchingOptions}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MatchingOptionViewModel">
+                      <Button Command="{Binding AssignCommand}" IsEnabled="{Binding CanAssign}" Classes="secondary matchCard"
+                              HorizontalAlignment="Stretch" Padding="12,6">
+                        <StackPanel Spacing="5" VerticalAlignment="Center" HorizontalAlignment="Center">
+                          <TextBlock Text="{Binding Label}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                          <TextBlock Text="{Binding AssignedTo}" Classes="caption" HorizontalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="card" Padding="16,13" IsVisible="{Binding ShowsGrid}">
+            <StackPanel Classes="dimensionControls" Classes.testing="{Binding IsTesting}">
+              <Border Background="{DynamicResource TrainerTint}" CornerRadius="12" Padding="12" IsVisible="{Binding IsLearning}">
+                <StackPanel Spacing="7">
+                  <TextBlock Text="Практика с ответом" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding PracticePrompt}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding PracticeAnswer}" FontWeight="SemiBold" TextWrapping="Wrap"
+                             Foreground="{DynamicResource TrainerInfo}" />
+                  <WrapPanel ItemSpacing="6" LineSpacing="6">
+                    <Button Content="К решению" Command="{Binding ShowExampleCommand}" Classes="secondary" Padding="9,6" />
+                    <Button Content="Новый пример" Command="{Binding NextExampleCommand}" Classes="primary" Padding="9,6" />
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <StackPanel IsVisible="{Binding ShowsGrid}" Spacing="5" IsEnabled="{Binding CanEditRectangle}">
+              <TextBlock Text="Как менять размеры" Classes="section" />
+              <Grid ColumnDefinitions="*,6,*">
+                <Button Content="За точки" Classes="secondary" Classes.selected="{Binding DragsPoints}"
+                        Command="{Binding DragPointsCommand}" Padding="6,7" HorizontalAlignment="Stretch" />
+                <Button Grid.Column="2" Content="За стороны" Classes="secondary" Classes.selected="{Binding DragsSides}"
+                        Command="{Binding DragSidesCommand}" Padding="6,7" HorizontalAlignment="Stretch" />
+              </Grid>
+              <TextBlock Text="{Binding DragHint}" TextWrapping="Wrap" Classes="caption" />
               <Grid ColumnDefinitions="*,96">
                 <StackPanel Spacing="5" VerticalAlignment="Center">
-                  <TextBlock Text="Ширина" FontWeight="SemiBold" /><TextBlock Text="Сторона a" Classes="caption" />
+                  <TextBlock Text="{Binding WidthLabel}" FontWeight="SemiBold" /><TextBlock Text="Сторона a" Classes="caption" />
                 </StackPanel>
-                <NumericUpDown x:Name="WidthInput" Grid.Column="1" Minimum="1" Maximum="12" Increment="1"
+                <NumericUpDown x:Name="WidthInput" Grid.Column="1" Minimum="1" Maximum="{Binding GridSize}" Increment="1"
                                FormatString="0" ParsingNumberStyle="Integer" LostFocus="DimensionLostFocus"
-                               AllowSpin="True" Value="{Binding RectangleWidth, Mode=TwoWay}"
+                               AllowSpin="True" Value="{Binding RectangleWidth, Mode=TwoWay}" IsEnabled="{Binding CanEditRectangle}"
                                AutomationProperties.Name="Ширина прямоугольника" />
               </Grid>
-              <Slider Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True"
+              <Slider Minimum="1" Maximum="{Binding GridSize}" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding CanEditRectangle}"
+                      IsVisible="{Binding IsLearning}"
                       Value="{Binding RectangleWidth, Mode=TwoWay}" AutomationProperties.Name="Изменить ширину" />
-              <Grid ColumnDefinitions="*,96">
+              <Grid ColumnDefinitions="*,96" IsVisible="{Binding ShowsHeightInput}">
                 <StackPanel Spacing="5" VerticalAlignment="Center">
                   <TextBlock Text="Высота" FontWeight="SemiBold" /><TextBlock Text="Сторона b" Classes="caption" />
                 </StackPanel>
-                <NumericUpDown x:Name="HeightInput" Grid.Column="1" Minimum="1" Maximum="12" Increment="1"
+                <NumericUpDown x:Name="HeightInput" Grid.Column="1" Minimum="1" Maximum="{Binding GridSize}" Increment="1"
                                FormatString="0" ParsingNumberStyle="Integer" LostFocus="DimensionLostFocus"
-                               AllowSpin="True" Value="{Binding RectangleHeight, Mode=TwoWay}"
+                               AllowSpin="True" Value="{Binding RectangleHeight, Mode=TwoWay}" IsEnabled="{Binding CanEditRectangle}"
                                AutomationProperties.Name="Высота прямоугольника" />
               </Grid>
-              <Slider Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True"
+              <Slider Minimum="1" Maximum="{Binding GridSize}" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding CanEditRectangle}"
+                      IsVisible="{Binding ShowsLearningHeightSlider}"
                       Value="{Binding RectangleHeight, Mode=TwoWay}" AutomationProperties.Name="Изменить высоту" />
-              <Border Height="1" Background="#E9EDF3" />
-              <Button Content="↔  Поменять стороны" Command="{Binding SwapCommand}" Classes="secondary" HorizontalAlignment="Stretch" />
-              <Button Content="Попробовать квадрат 4 × 4" Command="{Binding SquareCommand}" Classes="secondary" HorizontalAlignment="Stretch" FontSize="12" />
-              <Button Content="Начать заново" Command="{Binding ResetCommand}" Classes="primary" HorizontalAlignment="Stretch" />
+              <Border Height="1" Background="{DynamicResource TrainerDivider}" />
+              <Button Content="Вернуть исходные размеры" Command="{Binding ResetCommand}"
+                      Classes="secondary" IsVisible="{Binding IsTesting}" HorizontalAlignment="Stretch" />
+              </StackPanel>
             </StackPanel>
           </Border>
-          <Grid Grid.Row="2" ColumnDefinitions="*,16,*">
+          <Border Grid.Row="1" Height="14" IsVisible="{Binding IsLearning}" />
+          <Grid Grid.Row="2" ColumnDefinitions="*,16,*" IsVisible="{Binding IsLearning}">
             <Border Classes="card" Padding="20,18">
               <StackPanel Spacing="7">
                 <TextBlock Text="ПЕРИМЕТР" Classes="caption" FontWeight="SemiBold" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="{Binding Perimeter}" FontSize="35" FontWeight="Bold" Foreground="#3478F6" />
+                  <TextBlock Text="{Binding Perimeter}" FontSize="35" FontWeight="Bold" Foreground="{DynamicResource TrainerBlue}" />
                   <TextBlock Text="ед." Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,7" />
                 </StackPanel>
                 <TextBlock Text="P = 2 × (a + b)" FontWeight="SemiBold" />
@@ -101,7 +216,7 @@
               <StackPanel Spacing="7">
                 <TextBlock Text="ПЛОЩАДЬ" Classes="caption" FontWeight="SemiBold" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Text="{Binding Area}" FontSize="35" FontWeight="Bold" Foreground="#36875F" />
+                  <TextBlock Text="{Binding Area}" FontSize="35" FontWeight="Bold" Foreground="{DynamicResource TrainerGreen}" />
                   <TextBlock Text="ед.²" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,7" />
                 </StackPanel>
                 <TextBlock Text="S = a × b" FontWeight="SemiBold" />
@@ -109,26 +224,81 @@
               </StackPanel>
             </Border>
           </Grid>
-          <Border Grid.Column="2" Grid.Row="2" Background="#EDF4FF" CornerRadius="18" Padding="22,19">
+          <Border Grid.Column="2" Grid.Row="2" Background="{DynamicResource TrainerTint}" CornerRadius="18" Padding="22,19" IsVisible="{Binding IsLearning}">
             <StackPanel Spacing="9">
-              <TextBlock Text="Маленькое открытие" FontWeight="SemiBold" Foreground="#3864A3" />
-              <TextBlock Text="{Binding ShapeDescription}" TextWrapping="Wrap" Foreground="#536985" FontSize="13" />
-              <TextBlock Text="Периметр — длина границы. Площадь — число клеток внутри." TextWrapping="Wrap" Classes="caption" />
+              <TextBlock Text="Сравни с ответом" FontWeight="SemiBold" Foreground="{DynamicResource TrainerInfo}" />
+              <TextBlock Text="{Binding PracticeFeedback}" TextWrapping="Wrap" Foreground="{DynamicResource TrainerSoftText}" FontSize="13" />
             </StackPanel>
           </Border>
         </Grid>
-        <TextBlock Text="Подсказка: выбери сетку и используй клавиши ← → ↑ ↓.  F1 — помощь." Classes="caption" TextWrapping="Wrap" />
+        <TextBlock Text="Подсказка: выбери сетку и используй клавиши ← → ↑ ↓.  F1 — помощь."
+                   Classes="caption" TextWrapping="Wrap" IsVisible="{Binding IsLearning}" />
+        <TextBlock Text="{Binding StateMessage}" IsVisible="{Binding HasStateMessage}" Classes="caption" TextWrapping="Wrap" />
       </StackPanel>
     </ScrollViewer>
-    <Border Grid.RowSpan="2" Background="#880F1D35" IsVisible="{Binding IsHelpOpen}">
+    <Border Grid.Row="3" Classes="quizFooter" Classes.correct="{Binding CanGoNext}" Classes.retry="{Binding HasQuizError}"
+            Padding="24,10" BorderThickness="0,1,0,0" IsVisible="{Binding IsTesting}" IsEnabled="{Binding CanInteract}">
+      <StackPanel MaxWidth="1060" Spacing="6">
+        <TextBlock Text="{Binding Feedback}" Classes="quizFeedback" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <Button x:Name="QuizActionButton" Classes="quizAction" Content="{Binding QuizActionLabel}"
+                IsEnabled="{Binding CanUseQuizAction}" Click="QuizActionClicked" HorizontalAlignment="Stretch" />
+      </StackPanel>
+    </Border>
+    <Border Grid.RowSpan="4" Background="#880F1D35" IsVisible="{Binding IsHelpOpen}">
       <Border Classes="card" Padding="30" Margin="26" MaxWidth="520" HorizontalAlignment="Center" VerticalAlignment="Center">
         <StackPanel Spacing="16">
           <TextBlock Text="Как заниматься" FontSize="24" FontWeight="Bold" />
-          <TextBlock Text="1. Выбери ширину и высоту от 1 до 12.&#10;2. Посчитай клетки внутри фигуры — это площадь.&#10;3. Сложи длины четырёх сторон — это периметр.&#10;4. Сравни свой расчёт с формулами под сеткой." TextWrapping="Wrap" LineHeight="25" />
-          <TextBlock Text="Стрелки работают, когда выбрана сетка. Угловые точки пока обозначают вершины фигуры; размеры меняются с помощью ползунков и числовых полей." Classes="muted" TextWrapping="Wrap" />
+          <TextBlock Text="За точки: потяни за угол. За стороны: потяни за ребро с синей меткой. Размеры также можно менять числами, ползунками и стрелками на сетке." TextWrapping="Wrap" LineHeight="23" />
+          <TextBlock Text="В режиме обучения фигура и ответ показаны сразу. Меняй размеры и сравнивай свой расчёт с ответом. Для другого задания нажми «Новый пример»." TextWrapping="Wrap" />
+          <TextBlock Text="В проверке знаний построй фигуру или соедини три пары. Нажми «Проверить» или Enter. После верного ответа нажми «Далее». Верный ответ с первой попытки даёт 10 баллов, после ошибки — 5." Classes="muted" TextWrapping="Wrap" />
           <Button Content="Понятно, начинаем!" Command="{Binding CloseHelpCommand}" Classes="primary" HorizontalAlignment="Stretch" />
           <TextBlock Text="Esc — закрыть подсказку" Classes="caption" HorizontalAlignment="Center" />
         </StackPanel>
+      </Border>
+    </Border>
+    <Border Grid.RowSpan="4" Background="#880F1D35" IsVisible="{Binding IsSettingsOpen}">
+      <Border Classes="card" Padding="26" Margin="20" Width="520" MaxHeight="565"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="12" Margin="0,0,8,0">
+            <TextBlock Text="Настройки" FontSize="24" FontWeight="Bold" />
+            <Grid ColumnDefinitions="*,14,*" RowDefinitions="Auto,Auto">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Тема" />
+                <ComboBox ItemsSource="{Binding ThemeOptions}" SelectedIndex="{Binding DraftTheme, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Тема" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock Text="Режим" />
+                <ComboBox ItemsSource="{Binding ModeOptions}" SelectedIndex="{Binding DraftMode, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Режим" />
+              </StackPanel>
+              <StackPanel Grid.Row="1" Margin="0,10,0,0" Spacing="4">
+                <TextBlock Text="Сложность" />
+                <ComboBox ItemsSource="{Binding DifficultyOptions}" SelectedIndex="{Binding DraftDifficulty, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Сложность" />
+              </StackPanel>
+              <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,10,0,0" Spacing="4">
+                <TextBlock Text="Размер сетки (4–24)" />
+                <TextBox Text="{Binding DraftGridSize, Mode=TwoWay}" MaxLength="2"
+                         AutomationProperties.Name="Размер сетки" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="Изменение размера сетки или сложности начинает новую серию." Classes="caption" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,8,*">
+              <Button Content="Применить" Command="{Binding ApplySettingsCommand}" Classes="primary" HorizontalAlignment="Stretch" />
+              <Button Grid.Column="2" Content="Закрыть" Command="{Binding CloseHelpCommand}" Classes="secondary" HorizontalAlignment="Stretch" />
+            </Grid>
+            <Border Height="1" Background="{DynamicResource TrainerDivider}" Margin="0,4" />
+            <TextBlock Text="Состояние приложения" Classes="section" />
+            <TextBlock Text="Сохрани применённые настройки, фигуру и серию, чтобы продолжить позже." Classes="caption" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,8,*">
+              <Button Content="Сохранить" Command="{Binding SaveCommand}" Classes="secondary" HorizontalAlignment="Stretch" />
+              <Button Grid.Column="2" Content="Загрузить" Command="{Binding LoadCommand}" Classes="secondary" HorizontalAlignment="Stretch" />
+            </Grid>
+            <TextBlock Text="{Binding SettingsMessage}" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </ScrollViewer>
       </Border>
     </Border>
   </Grid>
