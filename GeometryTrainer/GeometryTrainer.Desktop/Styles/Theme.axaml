@@ -13,6 +13,16 @@
     <Setter Property="BorderBrush" Value="{DynamicResource TrainerInputBorder}" />
     <Setter Property="Padding" Value="20,13" />
   </Style>
+  <Style Selector="Border.quizMetric">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="9,5" />
+  </Style>
+  <Style Selector="Border.roundResult TextBlock.roundTitle">
+    <Setter Property="Foreground" Value="{DynamicResource TrainerRetryText}" />
+  </Style>
+  <Style Selector="Border.roundResult.passed TextBlock.roundTitle">
+    <Setter Property="Foreground" Value="{DynamicResource TrainerSelectionText}" />
+  </Style>
   <Style Selector="Border.windowHeader">
     <Setter Property="Padding" Value="30,14" />
   </Style>

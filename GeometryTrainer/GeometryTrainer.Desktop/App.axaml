@@ -5,6 +5,7 @@
 
     <Application.Resources>
       <ResourceDictionary>
+        <StreamGeometry x:Key="TrainerHeartGeometry">M 12,21 C 11,20 2,14 2,8 C 2,3 8,1 12,6 C 16,1 22,3 22,8 C 22,14 13,20 12,21 Z</StreamGeometry>
         <ResourceDictionary.ThemeDictionaries>
           <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="TrainerShell">#F4F6FA</SolidColorBrush>
@@ -29,6 +30,7 @@
             <SolidColorBrush x:Key="TrainerValueSurface">#EEF4FF</SolidColorBrush>
             <SolidColorBrush x:Key="TrainerRetrySurface">#FFF4DF</SolidColorBrush>
             <SolidColorBrush x:Key="TrainerRetryText">#794A12</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerHeartRed">#DE3758</SolidColorBrush>
           </ResourceDictionary>
           <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="TrainerShell">#111827</SolidColorBrush>
@@ -53,6 +55,7 @@
             <SolidColorBrush x:Key="TrainerValueSurface">#2B3F61</SolidColorBrush>
             <SolidColorBrush x:Key="TrainerRetrySurface">#473623</SolidColorBrush>
             <SolidColorBrush x:Key="TrainerRetryText">#FFD79A</SolidColorBrush>
+            <SolidColorBrush x:Key="TrainerHeartRed">#FF6C8B</SolidColorBrush>
           </ResourceDictionary>
         </ResourceDictionary.ThemeDictionaries>
           </ResourceDictionary>

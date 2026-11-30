@@ -1,5 +1,17 @@
 # GeometryTrainer verification
 
+## PDF folder selection, 30 November 2026
+
+The Debug build completed with zero warnings and errors, and all **43 unit tests** passed. The failed-round screen opened the Windows folder chooser at Downloads. A native UI check confirmed the full path and both open buttons after saving. Concurrent saves wrote two valid PDFs into the test folder, preserved the existing file, and cleaned up temporary files.
+
+Windows automation returned `failed to activate captured window` while confirming the chooser. File writing was verified directly against the same save method used by the dialog.
+
+## Ten-question rounds, 30 November 2026
+
+The .NET 10 Release build completed with zero warnings and errors. All **43 unit tests** passed. The native walkthrough verified all ten questions, four heart fades, the failure and retry path, the congratulations screen, and export after loading a saved result.
+
+The Windows Save As dialog saved the completed round as a two-page A4 report. The completed and failed reports were rendered and checked for Russian text, question order, submitted answers, correct answers and readable formulas.
+
 ## Quiz layout revision, 28 November 2026
 
 The .NET 10 Release build completed with zero warnings and zero errors. All **42 unit tests** and **20 native Avalonia checks** passed.

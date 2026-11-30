@@ -4,7 +4,7 @@
         xmlns:views="using:GeometryTrainer.Desktop.Views"
         x:Class="GeometryTrainer.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Title="Геометрия — периметр и площадь прямоугольника"
+        Title="Геометрия · просто — периметр и площадь прямоугольника"
         Width="1180" Height="850" MinWidth="800" MinHeight="620"
         WindowStartupLocation="CenterScreen" RequestedThemeVariant="{Binding RequestedTheme}" SizeChanged="WindowSizeChanged">
   <Grid RowDefinitions="Auto,Auto,*,Auto">
@@ -35,8 +35,36 @@
             <Button Content="Проверка знаний" Classes="secondary" Classes.selected="{Binding IsTesting}"
                     Command="{Binding ShowTestingCommand}" Click="ScrollToTop" Padding="12,7" />
           </StackPanel>
-          <TextBlock Grid.Column="1" Text="{Binding QuizScoreSummary}" IsVisible="{Binding IsTesting}"
-                     HorizontalAlignment="Right" VerticalAlignment="Center" Classes="caption" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7" IsVisible="{Binding IsTesting}"
+                      HorizontalAlignment="Right" VerticalAlignment="Center">
+            <Border Classes="quizMetric" Background="{DynamicResource TrainerValueSurface}">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <TextBlock Text="Баллы" Classes="caption" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Score}" Foreground="{DynamicResource TrainerBlue}" FontWeight="Bold" />
+              </StackPanel>
+            </Border>
+            <Border Classes="quizMetric" Background="{DynamicResource TrainerRetrySurface}">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <TextBlock Text="Ошибки" Foreground="{DynamicResource TrainerRetryText}" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Incorrect}" Foreground="{DynamicResource TrainerRetryText}" FontWeight="Bold" />
+              </StackPanel>
+            </Border>
+            <Border Classes="quizMetric" Background="{DynamicResource TrainerSoft}" ToolTip.Tip="{Binding MistakesLeftHint}"
+                    AutomationProperties.Name="{Binding MistakesLeftHint}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Grid Width="17" Height="17" VerticalAlignment="Center">
+                  <Path Data="{StaticResource TrainerHeartGeometry}" Stretch="Uniform" Fill="{DynamicResource TrainerBorder}" />
+                  <Path x:Name="LifeHeart" Data="{StaticResource TrainerHeartGeometry}" Stretch="Uniform"
+                        Fill="{DynamicResource TrainerHeartRed}" Opacity="{Binding HeartOpacity}">
+                    <Path.Transitions>
+                      <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25" /></Transitions>
+                    </Path.Transitions>
+                  </Path>
+                </Grid>
+                <TextBlock Text="{Binding MistakesLeftText}" Foreground="{DynamicResource TrainerSoftText}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
         </Grid>
         <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsTesting}">
           <TextBlock Text="{Binding QuizQuestion}" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -47,7 +75,7 @@
       </StackPanel>
     </Border>
     <ScrollViewer x:Name="MainScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                  IsEnabled="{Binding CanInteract}">
+                  IsEnabled="{Binding CanInteract}" IsVisible="{Binding ShowsActivities}">
       <StackPanel Classes="pageContent" MaxWidth="1060">
           <StackPanel Spacing="6" IsVisible="{Binding IsLearning}">
             <TextBlock Text="Периметр и площадь" FontSize="30" FontWeight="Bold" />
@@ -236,10 +264,23 @@
         <TextBlock Text="{Binding StateMessage}" IsVisible="{Binding HasStateMessage}" Classes="caption" TextWrapping="Wrap" />
       </StackPanel>
     </ScrollViewer>
+    <Border Grid.Row="2" Classes="card roundResult" Classes.passed="{Binding RoundPassed}" IsVisible="{Binding ShowsRoundResult}"
+            IsEnabled="{Binding CanInteract}" HorizontalAlignment="Center" VerticalAlignment="Center"
+            Margin="24,16" Padding="30,28" MaxWidth="546">
+      <StackPanel Spacing="13">
+        <TextBlock x:Name="RoundHeading" Focusable="True" Text="{Binding RoundTitle}" Classes="roundTitle"
+                   FontSize="29" FontWeight="Bold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding RoundDescription}" Classes="muted" TextWrapping="Wrap" LineHeight="22" />
+        <Button x:Name="DownloadReportButton" Content="Сохранить PDF в «Загрузки»" Classes="primary"
+                Click="DownloadReportClicked" HorizontalAlignment="Left" />
+        <SelectableTextBlock Text="{Binding ReportMessage}" IsVisible="{Binding HasReportMessage}"
+                             TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </Border>
     <Border Grid.Row="3" Classes="quizFooter" Classes.correct="{Binding CanGoNext}" Classes.retry="{Binding HasQuizError}"
             Padding="24,10" BorderThickness="0,1,0,0" IsVisible="{Binding IsTesting}" IsEnabled="{Binding CanInteract}">
       <StackPanel MaxWidth="1060" Spacing="6">
-        <TextBlock Text="{Binding Feedback}" Classes="quizFeedback" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Feedback}" IsVisible="{Binding ShowsActivities}" Classes="quizFeedback" FontWeight="SemiBold" TextWrapping="Wrap" />
         <Button x:Name="QuizActionButton" Classes="quizAction" Content="{Binding QuizActionLabel}"
                 IsEnabled="{Binding CanUseQuizAction}" Click="QuizActionClicked" HorizontalAlignment="Stretch" />
       </StackPanel>
@@ -250,7 +291,7 @@
           <TextBlock Text="Как заниматься" FontSize="24" FontWeight="Bold" />
           <TextBlock Text="За точки: потяни за угол. За стороны: потяни за ребро с синей меткой. Размеры также можно менять числами, ползунками и стрелками на сетке." TextWrapping="Wrap" LineHeight="23" />
           <TextBlock Text="В режиме обучения фигура и ответ показаны сразу. Меняй размеры и сравнивай свой расчёт с ответом. Для другого задания нажми «Новый пример»." TextWrapping="Wrap" />
-          <TextBlock Text="В проверке знаний построй фигуру или соедини три пары. Нажми «Проверить» или Enter. После верного ответа нажми «Далее». Верный ответ с первой попытки даёт 10 баллов, после ошибки — 5." Classes="muted" TextWrapping="Wrap" />
+          <TextBlock Text="В раунде 10 вопросов. После верного ответа нажми «Далее». Первая удачная попытка приносит 10 баллов, ответ после ошибки — 5. Каждая ошибка уменьшает запас сердца. Четвёртая ошибка завершает раунд. В конце можно сохранить вопросы и ответы в PDF." Classes="muted" TextWrapping="Wrap" />
           <Button Content="Понятно, начинаем!" Command="{Binding CloseHelpCommand}" Classes="primary" HorizontalAlignment="Stretch" />
           <TextBlock Text="Esc — закрыть подсказку" Classes="caption" HorizontalAlignment="Center" />
         </StackPanel>

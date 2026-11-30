@@ -1,9 +1,12 @@
+using System.ComponentModel;
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using GeometryTrainer.Core.Models;
+using GeometryTrainer.Desktop.Reports;
 using GeometryTrainer.Desktop.ViewModels;
 
 namespace GeometryTrainer.Desktop.Views;
@@ -73,9 +76,43 @@ public partial class MainWindow : Window
             MainScroll.Offset = default;
             QuizHeading.Focus();
         }
+        else if (model.ShowsRoundResult)
+        {
+            RoundHeading.Focus();
+        }
         else if (model.CanGoNext)
         {
             QuizActionButton.Focus();
+        }
+    }
+
+    private async void DownloadReportClicked(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { ShowsRoundResult: true, CanInteract: true } model) return;
+        model.SetReportSaving(true);
+        try
+        {
+            model.SetReportMessage("Сохраняю PDF…");
+            using var downloads = await StorageProvider.TryGetWellKnownFolderAsync(WellKnownFolder.Downloads);
+            if (downloads?.TryGetLocalPath() is not { } folderPath)
+            {
+                model.SetReportMessage("Папка «Загрузки» недоступна. Проверь доступ к ней и попробуй ещё раз.");
+                return;
+            }
+            string path = await RoundPdfReport.SaveAsync(folderPath, model.CreateRoundReport());
+            model.SetReportMessage($"Файл «{Path.GetFileName(path)}» сохранён в папке «Загрузки».");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            model.SetReportMessage("Нет разрешения на запись в папку «Загрузки».");
+        }
+        catch (Exception ex) when (ex is IOException or NotSupportedException or InvalidOperationException or Win32Exception)
+        {
+            model.SetReportMessage("Не удалось сохранить PDF. Попробуй ещё раз.");
+        }
+        finally
+        {
+            model.SetReportSaving(false);
         }
     }
 

@@ -9,7 +9,8 @@ This is a C# .NET 10 desktop application built with Avalonia XAML. The interface
 - **Режим обучения** opens with a solved 6 × 4 figure and its calculations. Choose **Новый пример** for a different worked problem. Adjust the figure to experiment and choose **К решению** to restore the example.
 - **Проверка знаний** includes building rectangles and squares to a target perimeter or area and matching three figures to three values. In a matching task, choose a figure, then its value. Select **Проверить** and **Далее** after a correct answer.
 - Use **За точки** to drag a corner or **За стороны** to drag an edge. Both methods snap to the grid. Number fields and sliders remain available. Square exercises keep the width and height equal.
-- A series has **24 exercises** across six formats. First-try solutions earn 10 points and a solution after a mistake earns 5. Select **Новая серия** after reviewing the result.
+- A round has **10 exercises** across six formats. First-try solutions earn 10 points and a solution after a mistake earns 5. Each wrong submission fades the heart by one step. The fourth ends the round with **Попробовать снова**. Solving all 10 unlocks **Следующие 10 вопросов**.
+- At the end of a round, click **Сохранить PDF в «Загрузки»**. The app saves directly to Downloads and shows the filename. Each click creates a new copy. The report lists each solved question with the student's accepted answer and the correct answer. It also shows the round score and mistake count. Older saves keep their settings and start a fresh round.
 - **Настройки** offers light and dark themes, three difficulty levels, and a square grid from 4 × 4 to 24 × 24. Changing difficulty or grid size starts a fresh series.
 - **Сохранить** writes the applied settings, active exercise, partial matching answers, and progress to JSON. **Загрузить** restores that snapshot. The app also loads the last snapshot on startup.
 

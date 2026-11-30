@@ -71,18 +71,21 @@ public sealed class TrainingTests
     {
         var settings = new AppSettings(Mode: TrainerMode.Testing);
         var generator = new ExerciseGenerator(new Random(1));
-        var exercise = generator.Create(settings, new RectangleShape(2, 2), 2);
-        var state = new TrainingState(1, settings, GridRectangle.Centered(2, 2, settings.GridSize),
-            exercise, false, new ScoreSnapshot([0, 0], 0), [null, null, null]);
         var session = new TrainingSession(generator);
-        session.Restore(state);
+        var shape = new RectangleShape(2, 2);
+        session.EnsureExercise(settings, shape);
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.True(session.Check(Solve(session.Current!, settings.GridSize)));
+            session.Next(settings, shape);
+        }
         session.AssignPair(0, 12);
         session.AssignPair(1, 12);
         Assert.Null(session.GetPair(0));
         Assert.False(session.MayCheck);
 
         using var file = new TemporaryState();
-        file.Store.Save(session.Capture(settings, state.Rectangle));
+        file.Store.Save(session.Capture(settings, GridRectangle.Centered(2, 2, settings.GridSize)));
         session = new TrainingSession(generator);
         session.Restore(file.Store.Load());
         Assert.Equal(12, session.GetPair(1));
@@ -169,14 +172,58 @@ public sealed class TrainingTests
             }
             Assert.True(session.Check(answer));
         }
-        Assert.Equal(24, session.Scores.Completed);
-        Assert.Equal(240, session.Scores.Score);
+        Assert.Equal(10, session.Scores.Completed);
+        Assert.Equal(100, session.Scores.Score);
+        Assert.True(session.Passed);
+        Assert.False(session.Failed);
+        Assert.Equal(10, session.Answers.Count);
         Assert.Null(session.Check(answer));
         session.Next(settings, answer);
+        Assert.True(session.Passed);
+        using var file = new TemporaryState();
+        file.Store.Save(session.Capture(settings, GridRectangle.Centered(answer.Width, answer.Height, settings.GridSize)));
+        session.Restore(file.Store.Load());
+        Assert.True(session.Passed);
+        Assert.All(session.Answers, entry => Assert.NotNull(entry.Pairs is null ? (object?)entry.Dimensions : entry.Pairs));
+        session.StartRound(settings, answer);
+        Assert.Equal(2, session.RoundNumber);
         Assert.Equal(0, session.Scores.Score);
         Assert.Equal(0, session.Scores.Completed);
+        Assert.Empty(session.Answers);
         Assert.NotNull(session.Current);
         Assert.False(session.IsSolved);
+    }
+
+    [Fact]
+    public void FourthMistakeEndsTheRoundAndRetryRestoresAllAttempts()
+    {
+        var settings = new AppSettings(Mode: TrainerMode.Testing);
+        var session = new TrainingSession(new ExerciseGenerator(new Random(5)));
+        var wrong = new RectangleShape(2, 2);
+        session.EnsureExercise(settings, wrong);
+        Assert.False(session.Check(wrong));
+        Assert.True(session.Check(Solve(session.Current!, settings.GridSize)));
+        session.Next(settings, wrong);
+        Assert.False(session.Check(wrong));
+        Assert.False(session.Check(wrong));
+        Assert.False(session.IsFinished);
+        Assert.False(session.Check(wrong));
+        Assert.True(session.Failed);
+        Assert.False(session.MayCheck);
+        Assert.Equal(4, session.Scores.Incorrect);
+        Assert.Equal(1, session.Scores.Completed);
+        Assert.Equal(new MatchFigure(2, 2), session.Answers[1].Dimensions);
+        Assert.Null(session.Check(Solve(session.Current!, settings.GridSize)));
+        using var file = new TemporaryState();
+        file.Store.Save(session.Capture(settings, GridRectangle.Centered(2, 2, settings.GridSize)));
+        session.Restore(file.Store.Load());
+        Assert.True(session.Failed);
+        Assert.Equal(2, session.Answers.Count);
+        session.StartRound(settings, wrong);
+        Assert.Equal(1, session.RoundNumber);
+        Assert.Empty(session.Answers);
+        Assert.True(session.MayCheck);
+        Assert.Equal(0, session.Scores.Incorrect);
     }
 
     [Theory]
@@ -250,7 +297,7 @@ public sealed class TrainingTests
     }
 
     [Fact]
-    public void OlderSavedRectangleExerciseStillLoads()
+    public void OlderSavesKeepPreferencesAndStartANewRound()
     {
         using var file = new TemporaryState();
         File.WriteAllText(file.Path, """
@@ -270,12 +317,13 @@ public sealed class TrainingTests
             }
             """);
         var state = file.Store.Load();
-        Assert.Equal(new Exercise(ExerciseKind.Area, 12), state.Exercise);
+        Assert.Equal(TrainerMode.Testing, state.Settings.Mode);
+        Assert.Equal(new Exercise(ExerciseKind.Perimeter, 16, ExerciseFormat.Square), state.Exercise);
         Assert.False(state.Settings.DragByPoints);
         var session = new TrainingSession(new ExerciseGenerator());
         session.Restore(state);
-        Assert.Equal(1, session.Scores.Completed);
-        Assert.True(session.Check(new RectangleShape(3, 4)));
+        Assert.Equal(0, session.Scores.Completed);
+        Assert.True(session.Check(new RectangleShape(4, 4)));
     }
 
     private static RectangleShape Solve(Exercise exercise, int size)

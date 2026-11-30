@@ -4,7 +4,7 @@
 
 ## GeometryTrainer — университетский проект №36
 
-Отдельный проект в [GeometryTrainer](GeometryTrainer/README.md): C# .NET 10, Avalonia XAML, независимая библиотека и тесты. Реализована только Phase 1 — прямоугольник на сетке, изменение размеров и вычисление периметра/площади. Для запуска в VS Code выберите **GeometryTrainer — build + run** или **GeometryTrainer — fast launch**. Объяснение кода на простом английском: [LEARNING.md](GeometryTrainer/LEARNING.md).
+GeometryTrainer — настольное приложение на C# .NET 10 и Avalonia. Готовы все шесть этапов, включая задания, перетаскивание углов, статистику и сохранение в JSON. Для запуска в VS Code выберите **GeometryTrainer — build + run** или **GeometryTrainer — fast launch**. [Инструкция](GeometryTrainer/README.md) · [План демонстрации](GeometryTrainer/DEMO.md)
 
 ## Генератор паролей — HomeWork3 и HomeWork4
 

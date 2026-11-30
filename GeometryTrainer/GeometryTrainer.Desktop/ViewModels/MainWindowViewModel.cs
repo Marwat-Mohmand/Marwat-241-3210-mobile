@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Windows.Input;
 using Avalonia.Styling;
+using GeometryTrainer.Desktop.Reports;
 using GeometryTrainer.Core.Models;
 using GeometryTrainer.Core.Services;
 
@@ -79,7 +80,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public bool IsHelpOpen => dialog == "help";
     public bool IsSettingsOpen => dialog == "settings";
     public bool IsDialogOpen => dialog is not null;
-    public bool CanInteract => !IsDialogOpen;
+    public bool CanInteract => !IsDialogOpen && !IsSavingReport;
     public bool IsMatching => IsTesting && session.Current?.Format == ExerciseFormat.Matching;
     public bool ShowsGrid => !IsMatching;
     public bool IsSquareTask => (IsLearning ? example : session.Current)?.Format == ExerciseFormat.Square;
@@ -87,13 +88,18 @@ public sealed class MainWindowViewModel : ViewModelBase
     public bool ShowsLearningHeightSlider => IsLearning && ShowsHeightInput;
     public string WidthLabel => IsSquareTask ? "Сторона квадрата" : "Ширина";
     public string GridTitle => IsSquareTask ? "Квадрат" : "Фигура";
-    public bool CanEditRectangle => ShowsGrid && (IsLearning || !session.IsSolved);
+    public bool CanEditRectangle => ShowsGrid && (IsLearning || (!session.IsSolved && !session.IsFinished));
     public bool CanCheck => IsTesting && session.MayCheck;
-    public bool CanGoNext => IsTesting && session.IsSolved;
-    public bool CanUseQuizAction => CanCheck || CanGoNext;
-    public string QuizActionLabel => !CanGoNext ? "Проверить"
-        : Completed == ScoreManager.SeriesLength ? "Новая серия" : "Далее";
-    public string QuizQuestion => $"Вопрос {Math.Clamp(Completed + (CanGoNext ? 0 : 1), 1, SeriesLength)} из {SeriesLength}";
+    public bool CanGoNext => IsTesting && session.IsSolved && !session.IsFinished;
+    public bool ShowsRoundResult => IsTesting && session.IsFinished;
+    public bool ShowsActivities => !ShowsRoundResult;
+    public bool RoundPassed => IsTesting && session.Passed;
+    public bool CanUseQuizAction => CanCheck || CanGoNext || ShowsRoundResult;
+    public string QuizActionLabel => ShowsRoundResult ? RoundPassed ? "Следующие 10 вопросов" : "Попробовать снова"
+        : CanGoNext ? "Далее" : "Проверить";
+    public string QuizQuestion => ShowsRoundResult
+        ? $"Раунд {session.RoundNumber} · Решено {Completed} из {SeriesLength}"
+        : $"Вопрос {Math.Clamp(Completed + (CanGoNext ? 0 : 1), 1, SeriesLength)} из {SeriesLength}";
     public string QuizTitle => session.Current?.Format switch
     {
         ExerciseFormat.Matching => "Найди пары",
@@ -111,8 +117,15 @@ public sealed class MainWindowViewModel : ViewModelBase
     public string QuizTarget => session.Current?.Target.ToString() ?? "";
     public string QuizTargetLabel => session.Current?.Kind == ExerciseKind.Area ? "Целевая площадь" : "Целевой периметр";
     public string QuizTargetUnit => session.Current?.Kind == ExerciseKind.Area ? "кв. ед." : "ед. длины";
-    public string QuizScoreSummary => $"Баллы {Score}  ·  Ошибки {Incorrect}";
-    public bool HasQuizError => !CanGoNext &&
+    public int MistakesLeft => ScoreManager.MistakeLimit - (int)Incorrect;
+    public double HeartOpacity => (double)MistakesLeft / ScoreManager.MistakeLimit;
+    public string MistakesLeftText => $"{MistakesLeft} из {ScoreManager.MistakeLimit}";
+    public string MistakesLeftHint => $"Запас попыток: {MistakesLeftText}";
+    public string RoundTitle => RoundPassed ? "Поздравляем! Тест пройден!" : "Попытки закончились";
+    public string RoundDescription => RoundPassed
+        ? "Ты решил все 10 задач. Сохрани ответы или переходи к следующим десяти вопросам."
+        : $"Решено задач: {Completed} из {SeriesLength}. В отчёт попадут решённые задачи и твои ответы.";
+    public bool HasQuizError => !ShowsRoundResult && !CanGoNext &&
         (IsMatching ? lastCorrectPairs.HasValue : session.Scores.CurrentMistakes > 0);
     public string PracticePrompt => Describe(example);
     public string PracticeAnswer => example.Kind == ExerciseKind.Perimeter
@@ -124,7 +137,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public string DragHint => DragsPoints ? "Потяни за синюю точку в углу." : "Потяни за синюю метку на стороне.";
     public IReadOnlyList<MatchingFigureViewModel> MatchingFigures { get; private set; } = [];
     public IReadOnlyList<MatchingOptionViewModel> MatchingOptions { get; private set; } = [];
-    public bool CanEditPairs => IsMatching && !session.IsSolved;
+    public bool CanEditPairs => IsMatching && !session.IsSolved && !session.IsFinished;
     public string MatchingUnit => session.Current?.Kind == ExerciseKind.Perimeter ? "Периметр" : "Площадь";
 
     private static string Describe(Exercise task) => (task.Format, task.Kind) switch
@@ -136,8 +149,8 @@ public sealed class MainWindowViewModel : ViewModelBase
         (_, ExerciseKind.Perimeter) => $"Построй прямоугольник с периметром {task.Target} ед.",
         _ => $"Построй прямоугольник площадью {task.Target} ед.²."
     };
-    public string Feedback => session.IsSolved
-        ? Completed == ScoreManager.SeriesLength ? "Правильно! Молодец! Серия завершена." : "Правильно! Молодец!"
+    public string Feedback => session.IsFinished ? ""
+        : session.IsSolved ? "Правильно! Молодец!"
         : IsMatching ? MatchingFeedback
         : session.Scores.CurrentMistakes > 0 ? "Попробуйте ещё раз." : "Измени размеры и проверь ответ.";
     private string MatchingFeedback => lastCorrectPairs is { } correct
@@ -255,10 +268,12 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <returns>True when the next exercise is shown.</returns>
     public bool RunQuizAction()
     {
-        if (IsDialogOpen) return false;
-        if (CanGoNext)
+        if (!CanInteract) return false;
+        if (CanGoNext || ShowsRoundResult)
         {
-            session.Next(settings, rectangle);
+            if (ShowsRoundResult) session.StartRound(settings, rectangle);
+            else session.Next(settings, rectangle);
+            SetReportMessage("");
             ResetExerciseRectangle();
             NotifyAll();
             return true;
@@ -323,11 +338,66 @@ public sealed class MainWindowViewModel : ViewModelBase
     }
 
     private string FormatMeasurement(long value) =>
-        session.Current?.Kind == ExerciseKind.Perimeter ? $"{value} ед." : $"{value} ед.²";
+        FormatMeasurement(session.Current?.Kind ?? ExerciseKind.Perimeter, value);
+
+    private static string FormatMeasurement(ExerciseKind kind, long value) =>
+        kind == ExerciseKind.Perimeter ? $"{value} ед." : $"{value} ед.²";
+
+    public byte[] CreateRoundReport()
+    {
+        if (!ShowsRoundResult) throw new InvalidOperationException("Round is still in progress.");
+        // A failed round also records the last wrong submission after the solved questions.
+        var questions = session.Answers.Take(Completed).Select(DescribeSolvedAnswer).ToArray();
+        return RoundPdfReport.Create(session.RoundNumber, RoundPassed, Score, Incorrect, questions);
+    }
+
+    public bool IsSavingReport { get; private set; }
+    public string ReportMessage { get; private set; } = "";
+    public bool HasReportMessage => ReportMessage.Length > 0;
+
+    public void SetReportSaving(bool saving)
+    {
+        IsSavingReport = saving;
+        Notify(nameof(CanInteract));
+    }
+
+    public void SetReportMessage(string message)
+    {
+        ReportMessage = message;
+        Notify(nameof(ReportMessage));
+        Notify(nameof(HasReportMessage));
+    }
+
+    private static ReportQuestion DescribeSolvedAnswer(RoundAnswer answer)
+    {
+        var task = answer.Exercise;
+        string prompt = Describe(task);
+        if (task.Puzzle is { } puzzle)
+        {
+            string choices = string.Join(", ", puzzle.Options.Select(value => FormatMeasurement(task.Kind, value)));
+            var lines = puzzle.Figures.Select((figure, i) =>
+                $"Фигура {i + 1} ({figure.Width} × {figure.Height}): " +
+                $"твой ответ {FormatMeasurement(task.Kind, answer.Pairs![i]!.Value)}, " +
+                $"верный ответ {FormatMeasurement(task.Kind, figure.Measure(task.Kind))}");
+            return new(prompt, [$"Варианты: {choices}", .. lines]);
+        }
+
+        var submitted = answer.Dimensions!;
+        return new(prompt,
+        [
+            $"Твой ответ: {submitted.Width} × {submitted.Height} ({FormatMeasurement(task.Kind, submitted.Measure(task.Kind))})",
+            $"Верный ответ: {submitted.Width} × {submitted.Height}. {DescribeCalculation(task.Kind, submitted)}"
+        ]);
+    }
+
+    private static string DescribeCalculation(ExerciseKind kind, MatchFigure solution) =>
+        kind == ExerciseKind.Perimeter
+            ? $"P = 2 × ({solution.Width} + {solution.Height}) = {solution.Measure(kind)}."
+            : $"S = {solution.Width} × {solution.Height} = {solution.Measure(kind)}.";
 
     public void OpenHelp()
     {
-        if (!IsDialogOpen) OpenDialog("help");
+        if (CanInteract) OpenDialog("help");
     }
 
     private void OpenDialog(string name)
@@ -373,6 +443,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             settings = updated;
             session.Reset();
+            SetReportMessage("");
             ResetExample();
             UpdateGrid(learningRectangle);
             if (IsTesting)
@@ -412,6 +483,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             var state = store.Load();
             session.Restore(state);
+            SetReportMessage("");
             settings = state.Settings;
             ResetExample();
             testingRectangle = state.TestingRectangle;

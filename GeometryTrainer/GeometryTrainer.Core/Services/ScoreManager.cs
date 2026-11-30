@@ -4,7 +4,8 @@ namespace GeometryTrainer.Core.Services;
 
 public sealed class ScoreManager
 {
-    public const int SeriesLength = 24;
+    public const int SeriesLength = 10;
+    public const int MistakeLimit = 4;
     private readonly List<int> mistakesBeforeSuccess = [];
 
     public int Completed => mistakesBeforeSuccess.Count;
