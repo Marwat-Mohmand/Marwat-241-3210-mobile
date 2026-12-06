@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "StudentFinance — build + run",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Build StudentFinance",
+      "program": "${workspaceFolder}/StudentFinance.Desktop/bin/Debug/net10.0/StudentFinance.Desktop.dll",
+      "cwd": "${workspaceFolder}/StudentFinance.Desktop",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    }
+  ]
+}

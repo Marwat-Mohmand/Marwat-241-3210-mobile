@@ -1,0 +1,103 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="StudentFinance.Desktop.App">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Canvas">#F1F4EF</SolidColorBrush>
+          <SolidColorBrush x:Key="Surface">#FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="Line">#E1E8E1</SolidColorBrush>
+          <SolidColorBrush x:Key="Ink">#182C24</SolidColorBrush>
+          <SolidColorBrush x:Key="Muted">#51675C</SolidColorBrush>
+          <SolidColorBrush x:Key="Tint">#EDF5E7</SolidColorBrush>
+          <SolidColorBrush x:Key="Positive">#225E43</SolidColorBrush>
+          <SolidColorBrush x:Key="Warning">#9B3F31</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Canvas">#14201C</SolidColorBrush>
+          <SolidColorBrush x:Key="Surface">#1D2D26</SolidColorBrush>
+          <SolidColorBrush x:Key="Line">#35463E</SolidColorBrush>
+          <SolidColorBrush x:Key="Ink">#EAF1EB</SolidColorBrush>
+          <SolidColorBrush x:Key="Muted">#A9BBB0</SolidColorBrush>
+          <SolidColorBrush x:Key="Tint">#253C30</SolidColorBrush>
+          <SolidColorBrush x:Key="Positive">#A9E2AB</SolidColorBrush>
+          <SolidColorBrush x:Key="Warning">#FFB6A6</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <SolidColorBrush x:Key="Forest">#19372C</SolidColorBrush>
+      <SolidColorBrush x:Key="OnForest">#F5F9F2</SolidColorBrush>
+      <SolidColorBrush x:Key="ForestMuted">#BED1C2</SolidColorBrush>
+      <SolidColorBrush x:Key="Lime">#DAF396</SolidColorBrush>
+      <SolidColorBrush x:Key="IncomeBar">#63AB85</SolidColorBrush>
+      <SolidColorBrush x:Key="ExpenseBar">#D18E6D</SolidColorBrush>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="avares://Avalonia.Fonts.Inter/Assets#Inter" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+      <Setter Property="Background" Value="{DynamicResource Canvas}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="TextBlock.positive">
+      <Setter Property="Foreground" Value="{DynamicResource Positive}" />
+    </Style>
+    <Style Selector="TextBlock.warning">
+      <Setter Property="Foreground" Value="{DynamicResource Warning}" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="20" />
+    </Style>
+    <Style Selector="Border.tinted">
+      <Setter Property="Background" Value="{DynamicResource Tint}" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Padding" Value="13,9" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Background" Value="{DynamicResource Tint}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Line}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{StaticResource Lime}" />
+      <Setter Property="Foreground" Value="#192A1C" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#EAFFB4" />
+      <Setter Property="Foreground" Value="#192A1C" />
+    </Style>
+    <Style Selector="Button.nav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource OnForest}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="13,11" />
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#325244" />
+      <Setter Property="Foreground" Value="{StaticResource OnForest}" />
+    </Style>
+    <Style Selector="Button.nav.selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Lime}" />
+      <Setter Property="Foreground" Value="#192A1C" />
+    </Style>
+  </Application.Styles>
+</Application>

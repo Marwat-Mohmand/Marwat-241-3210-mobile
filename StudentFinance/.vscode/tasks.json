@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build StudentFinance",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/StudentFinance.Desktop/StudentFinance.Desktop.csproj", "-m:1", "-nr:false", "-p:UseSharedCompilation=false", "--nologo"],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": { "MSBuildEnableWorkloadResolver": "false" }
+      },
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}
