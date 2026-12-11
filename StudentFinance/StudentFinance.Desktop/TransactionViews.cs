@@ -23,25 +23,18 @@ internal sealed partial class MainWindow
     // List the selected month’s transactions and provide actions for editing or exporting them.
     private Control TransactionsPage()
     {
-        // Collect this month’s transactions in display order for the list and both export options.
+        // Collect this month’s transactions in display order for the list and Excel export.
         var monthEntries = ledger.ForMonth(month).OrderByDescending(item => item.Date).ThenByDescending(item => item.Id).ToArray();
-        // Keep the result of calling `AsyncButton` with `L("Сохранить месяц в CSV", "Export month CSV")`, a callback in
-        // `csvExport`.
-        var csvExport = AsyncButton(L("Сохранить месяц в CSV", "Export month CSV"), () => ExportMonthAsync(monthEntries, excel: false));
-        // Keep the result of calling `AsyncButton` with `L("Сохранить месяц в Excel", "Export month Excel")`, a callback in
-        // `excelExport`.
-        var excelExport = AsyncButton(L("Сохранить месяц в Excel", "Export month Excel"), () => ExportMonthAsync(monthEntries, excel: true));
-        // Set `csvExport.IsEnabled` to `excelExport.IsEnabled = monthEntries.Length > 0`.
-        csvExport.IsEnabled = excelExport.IsEnabled = monthEntries.Length > 0;
-        // Keep the result of calling `Inline` with
-        // `AsyncButton(L("Добавить операцию", "Add transaction"), () => EditTransactio…`,
-        // `Button(L("Импорт выписки", "Import statement"), () => Navigate(Page.Import))`, `excelExport` and the remaining
-        // inputs in `actions`.
+        // Open the Excel save dialog from the export button.
+        var excelExport = AsyncButton(L("Сохранить месяц в Excel", "Export month Excel"), () => ExportMonthAsync(monthEntries));
+        // Enable export when the selected month has transactions.
+        excelExport.IsEnabled = monthEntries.Length > 0;
+        // Place the main transaction actions together.
         var actions = Inline(
             // Call `AsyncButton` with `L("Добавить операцию", "Add transaction")`, a callback, `"primary"`.
             AsyncButton(L("Добавить операцию", "Add transaction"), () => EditTransactionAsync(null), "primary"),
             // Call `Button` with `L("Импорт выписки", "Import statement")`, a callback.
-            Button(L("Импорт выписки", "Import statement"), () => Navigate(Page.Import)), excelExport, csvExport);
+            Button(L("Импорт выписки", "Import statement"), () => Navigate(Page.Import)), excelExport);
         // Keep the result of calling `Choices` with
         // `[L("Все операции", "All transactions"), Label(Direction.Expense), Label(Dir…`,
         // `transactionFilter is null ? 0 : (int)transactionFilter + 1` in `filter`.

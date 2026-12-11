@@ -192,6 +192,79 @@ public sealed class AccountAndCsvTests
         Assert.Equal(-1550, sheet.Range("C2:C4").Cells().Sum(cell => cell.GetDouble()));
     }
 
+    // Verify that exports in either app language can be imported with their original values.
+    [Theory]
+    [InlineData(Language.English)]
+    [InlineData(Language.Russian)]
+    public void ExcelExportCanBeImported(Language language)
+    {
+        var date = new DateOnly(2026, 12, 6);
+        var purchase = new Transaction(Guid.NewGuid(), date, Direction.Expense, 1850.45m, Category.Food, "Campus");
+        var income = new Transaction(Guid.NewGuid(), date.AddDays(1), Direction.Income, 2500m, Category.Gift, "Transfer");
+        using var buffer = new MemoryStream();
+        StatementWorkbook.Write(buffer, [purchase, income], language);
+        buffer.Position = 0;
+
+        var rows = StatementImport.PreviewWorkbook(buffer, [purchase]);
+
+        Assert.Collection(rows,
+            row => AssertRow(row, purchase, duplicate: true),
+            row => AssertRow(row, income, duplicate: false));
+
+        static void AssertRow(ImportRow row, Transaction expected, bool duplicate)
+        {
+            Assert.Null(row.Issue);
+            Assert.Equal(duplicate, row.IsDuplicate);
+            var actual = Assert.IsType<Transaction>(row.Transaction);
+            Assert.Equal(expected, actual with { Id = expected.Id, ImportKey = null });
+        }
+    }
+
+    // Verify column matching and validation on a workbook prepared outside the app.
+    [Fact]
+    public void ExcelStatementUsesHeadersAndReportsInvalidRows()
+    {
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Statement");
+        sheet.Cell("A1").Value = "Описание";
+        sheet.Cell("B1").Value = "Сумма";
+        sheet.Cell("D1").Value = "Дата операции";
+        sheet.Cell("A3").Value = "Метро";
+        sheet.Cell("B3").Value = -50.25m;
+        sheet.Cell("D3").Value = "06.12.2026";
+        sheet.Cell("A4").Value = "Cafe";
+        sheet.Cell("B4").Value = -800m;
+        sheet.Cell("D4").Value = "invalid date";
+        using var buffer = new MemoryStream();
+        workbook.SaveAs(buffer);
+        buffer.Position = 0;
+
+        var rows = StatementImport.PreviewWorkbook(buffer, []);
+
+        Assert.Collection(rows,
+            row =>
+            {
+                Assert.Equal(3, row.Line);
+                var transaction = Assert.IsType<Transaction>(row.Transaction);
+                Assert.Equal(Category.Transport, transaction.Category);
+                Assert.Equal(Direction.Expense, transaction.Direction);
+                Assert.Equal(50.25m, transaction.Amount);
+            },
+            row =>
+            {
+                Assert.Equal(4, row.Line);
+                Assert.Equal(ImportIssue.InvalidDate, row.Issue);
+            });
+    }
+
+    // Reject a text file even when it was given a workbook extension.
+    [Fact]
+    public void ExcelImportRejectsAFileThatIsNotAWorkbook()
+    {
+        using var buffer = new MemoryStream("date;amount;description"u8.ToArray());
+        Assert.Throws<InvalidDataException>(() => StatementImport.PreviewWorkbook(buffer, []));
+    }
+
     // Collect the automated checks for test folder.
     private sealed class TestFolder : IDisposable
     {

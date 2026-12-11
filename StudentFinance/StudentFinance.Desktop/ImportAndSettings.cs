@@ -34,8 +34,6 @@ internal sealed partial class MainWindow
     private ReviewRow[] preview = [];
     // Keep track of statement name between method calls.
     private string? statementName;
-    // Keep track of statement path between method calls.
-    private string? statementPath;
     // Remember the last statement folder so the next file picker opens nearby.
     private string? lastStatementFolder;
     // Keep track of import page between method calls.
@@ -44,25 +42,20 @@ internal sealed partial class MainWindow
     // Build the file chooser and show the categorized transaction preview.
     private Control ImportPage()
     {
-        // Keep the result of calling `Stack` with `9`, `Heading(L("Выписка в CSV", "CSV statement"))`,
-        // `Text(L("Откройте выписку CSV из папки, куда вы её сохранили. Файл содержит …` and the remaining inputs in
-        // `source`.
+        // Explain what an Excel statement needs and offer the import actions.
         var source = Stack(9,
-            // Call `Heading` with `L("Выписка в CSV", "CSV statement")`.
-            Heading(L("Выписка в CSV", "CSV statement")),
-            // Call `Text` with `L("Откройте выписку CSV из папки, куда вы её сохранили. Файл содержит дату,…`, `"muted"`.
-            Text(L("Откройте выписку CSV из папки, куда вы её сохранили. Файл содержит дату, сумму и описание операций.",
-                // Supply this text to the surrounding call or data entry.
-                "Open a CSV statement from the folder where you saved it. A CSV is a table with dates, amounts and descriptions."), style: "muted"),
-            // Call `Inline` with `AsyncButton(L("Выбрать CSV", "Choose CSV"), OpenStatementAsync, "primary")`,
-            // `Button(L("Загрузить пример", "Load sample"), () => ShowPreview(SampleCsv(),…`,
-            // `Button(L("Экспорт моих операций", "Export my transactions"), () => Navigate…`.
-            Inline(AsyncButton(L("Выбрать CSV", "Choose CSV"), OpenStatementAsync, "primary"),
+            // Name the supported statement format.
+            Heading(L("Выписка Excel", "Excel statement")),
+            // Tell the user which columns to put on the first worksheet.
+            Text(L("Откройте файл Excel (.xlsx). На первом листе должны быть столбцы с датой, суммой и описанием операций.",
+                "Open an Excel workbook (.xlsx) with dates, amounts and descriptions on the first worksheet."), style: "muted"),
+            // Open the file picker or preview a built-in sample.
+            Inline(AsyncButton(L("Выбрать Excel", "Choose Excel"), OpenStatementAsync, "primary"),
                 // Call `Button` with `L("Загрузить пример", "Load sample")`, a callback.
                 Button(L("Загрузить пример", "Load sample"), () =>
-                    // Call `ShowPreview` with `SampleCsv()`,
-                    // `L("Учебный пример · вымышленные операции", "Sample statement · fictional tr…`.
-                    ShowPreview(SampleCsv(), L("Учебный пример · вымышленные операции", "Sample statement · fictional transactions"))),
+                    // Send the fictional transactions through the same preview rules.
+                    ShowPreview(StatementImport.Preview(SampleCsv(), ledger.Transactions),
+                        L("Учебный пример · вымышленные операции", "Sample statement · fictional transactions"))),
                 // Call `Button` with `L("Экспорт моих операций", "Export my transactions")`, a callback.
                 Button(L("Экспорт моих операций", "Export my transactions"), () => Navigate(Page.Transactions))));
         // Keep the result of calling `Stack` with `15`, `Card(source)` in `content`.
@@ -72,10 +65,6 @@ internal sealed partial class MainWindow
 
         // Keep the result of calling `Stack` with `10`, `Heading(statementName)` in `options`.
         var options = Stack(10, Heading(statementName));
-        // Run this branch if `statementPath` is not null.
-        if (statementPath is not null)
-            // Add a new `SelectableTextBlock` to `options.Children`.
-            options.Children.Add(new SelectableTextBlock { Text = statementPath, TextWrapping = TextWrapping.Wrap, FontSize = 12 });
         // Keep the result of calling `ToArray` in `ready`.
         var ready = preview.Where(row => row.Row.Transaction is not null && !row.Row.IsDuplicate).ToArray();
         // Keep the result of calling `Count` with a callback in `duplicates`.
@@ -226,15 +215,13 @@ internal sealed partial class MainWindow
         _ => L("Отсутствует поле или нарушен формат строки", "Missing field or malformed row")
     };
 
-    // Parse the supplied CSV and show its rows before committing them.
-    private void ShowPreview(string csv, string name, string? path = null)
+    // Show statement rows and their validation results before saving transactions.
+    private void ShowPreview(IReadOnlyList<ImportRow> rows, string name)
     {
-        // Set `preview` to the result of calling `ToArray`.
-        preview = StatementImport.Preview(csv, ledger.Transactions).Select(row => new ReviewRow(row)).ToArray();
+        // Give each imported row a selection and editable category for the preview.
+        preview = rows.Select(row => new ReviewRow(row)).ToArray();
         // Set `statementName` to `name`.
         statementName = name;
-        // Set `statementPath` to `path`.
-        statementPath = path;
         // Set `importPage` to `0`.
         importPage = 0;
         // Set `notice` to null.
@@ -250,67 +237,51 @@ internal sealed partial class MainWindow
         preview = [];
         // Set `statementName` to null.
         statementName = null;
-        // Set `statementPath` to null.
-        statementPath = null;
     }
 
-    // Use the system file picker to read a statement into the preview.
+    // Open an Excel workbook and show the parsed rows for review.
     private async Task OpenStatementAsync()
     {
-        // Open and read the chosen file where errors can become a message in the UI.
         try
         {
-            // Use `recent` for the result after awaiting calling `TryGetFolderFromPathAsync` with `folder` or null based on
-            // the condition and dispose of it when the scope ends.
+            // Start the picker in the last statement folder, or Downloads on the first import.
             using var recent = lastStatementFolder is { } folder
-                // Use the result after awaiting calling `TryGetFolderFromPathAsync` with `folder` when the condition is
-                // true.
                 ? await StorageProvider.TryGetFolderFromPathAsync(folder)
-                // Use null when the condition is false.
                 : null;
-            // Ask the system for Downloads and release the folder handle when this method ends.
             using var downloads = recent is null ? await StorageProvider.TryGetWellKnownFolderAsync(WellKnownFolder.Downloads) : null;
-            // Keep the result after awaiting calling `OpenFilePickerAsync` with
-            // `new FilePickerOpenOptions { Title = L("Выберите выписку CSV", "Choose a CSV…` in `files`.
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                // Set `Title` to the result of calling `L` with `"Выберите выписку CSV"`, `"Choose a CSV statement"`.
-                Title = L("Выберите выписку CSV", "Choose a CSV statement"),
-                // Set `SuggestedStartLocation` to `recent`, falling back to `downloads` if it is null.
+                // Show the dialog title in the selected language.
+                Title = L("Выберите выписку Excel", "Choose an Excel statement"),
                 SuggestedStartLocation = recent ?? downloads,
-                // Set `FileTypeFilter` to `[new FilePickerFileType("CSV") { Patterns = ["*.csv", "*.tsv"] }]`.
-                FileTypeFilter = [new FilePickerFileType("CSV") { Patterns = ["*.csv", "*.tsv"] }],
+                // Offer the workbook format the app reads.
+                FileTypeFilter = [new FilePickerFileType("Excel (.xlsx)") { Patterns = ["*.xlsx"] }],
             });
-            // Use `file` for the result of calling `FirstOrDefault` and dispose of it when the scope ends.
+
+            // Stop if the picker was cancelled and check any manually entered path.
             using var file = files.FirstOrDefault();
-            // Stop here if `file` is null.
             if (file is null) return;
-            // Use `input` for the result after awaiting calling `OpenReadAsync` and dispose of it when the scope ends.
+            if (!file.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Expected an Excel workbook (.xlsx).");
+
+            // Read the file up to the import size limit and preview its transactions.
             await using var input = await file.OpenReadAsync();
-            // Keep the result after awaiting calling `ReadFileAsync` with `input`, `StatementImport.MaximumBytes` in `data`.
             var data = await ReadFileAsync(input, StatementImport.MaximumBytes);
-            // Keep the result of calling `TryGetLocalPath` in `path`.
-            string? path = file.TryGetLocalPath();
-            // Call `ShowPreview` with `StatementImport.Decode(data)`, `file.Name`, `path ?? file.Path.ToString()`.
-            ShowPreview(StatementImport.Decode(data), file.Name, path ?? file.Path.ToString());
-            // Run this branch if `path` is not null.
-            if (path is not null) lastStatementFolder = Path.GetDirectoryName(path);
+            using var workbook = new MemoryStream(data, writable: false);
+            ShowPreview(StatementImport.PreviewWorkbook(workbook, ledger.Transactions), file.Name);
+
+            // Remember the source folder for the next picker.
+            if (file.TryGetLocalPath() is { } path) lastStatementFolder = Path.GetDirectoryName(path);
         }
-        // Handle InvalidDataException.
         catch (InvalidDataException)
         {
-            // Show the result of calling `L` with
-            // `"Нужен CSV с полями даты, суммы и описания. Максимум 4 МБ и 2 000 строк."`,
-            // `"Use a CSV with date, amount and description columns. The limit is 4 MB and…` as feedback in the window.
-            Feedback(L("Нужен CSV с полями даты, суммы и описания. Максимум 4 МБ и 2 000 строк.",
-                // Supply this text to the surrounding call or data entry.
-                "Use a CSV with date, amount and description columns. The limit is 4 MB and 2,000 rows."), error: true);
+            // Explain the expected workbook format and import limits.
+            Feedback(L("Нужен файл .xlsx со столбцами даты, суммы и описания на первом листе. Максимум 4 МБ и 2 000 строк.",
+                "Use an .xlsx file with date, amount and description columns on the first worksheet. The limit is 4 MB and 2,000 rows."), error: true);
         }
-        // Handle Exception when `IsFileError` returns true.
         catch (Exception exception) when (IsFileError(exception))
         {
-            // Show the result of calling `L` with `"Не удалось открыть выписку."`, `"Couldn't open the statement."` as
-            // feedback in the window.
+            // Report file access errors on the import page.
             Feedback(L("Не удалось открыть выписку.", "Couldn't open the statement."), error: true);
         }
     }
@@ -387,15 +358,11 @@ internal sealed partial class MainWindow
         }
     }
 
-    // Let the user save the selected month’s transactions as CSV or Excel.
-    private async Task ExportMonthAsync(Transaction[] transactions, bool excel)
+    // Let the user save the selected month’s transactions as an Excel workbook.
+    private async Task ExportMonthAsync(Transaction[] transactions)
     {
-        // Keep `"xlsx"` or `"csv"` based on the condition in `extension`.
-        string extension = excel ? "xlsx" : "csv";
-        // Keep `"Excel"` or `"CSV"` based on the condition in `format`.
-        string format = excel ? "Excel" : "CSV";
-        // Keep the result of calling `Invariant` with `$"student-finance-{month:yyyy-MM}.{extension}"` in `fileName`.
-        string fileName = FormattableString.Invariant($"student-finance-{month:yyyy-MM}.{extension}");
+        // Include the year and month in the suggested workbook filename.
+        string fileName = FormattableString.Invariant($"student-finance-{month:yyyy-MM}.xlsx");
         // Keep `ledger.Settings.Language` in `language`.
         var language = ledger.Settings.Language;
         // Try to write the file and let the handlers report any failure.
@@ -403,21 +370,19 @@ internal sealed partial class MainWindow
         {
             // Ask the system for Downloads and release the folder handle when this method ends.
             using var downloads = await StorageProvider.TryGetWellKnownFolderAsync(WellKnownFolder.Downloads);
-            // Use `file` for the result after awaiting calling `SaveFilePickerAsync` with
-            // `new FilePickerSaveOptions { Title = L($"Сохранить {format}", $"Save {format…` and dispose of it when the
-            // scope ends.
+            // Ask where to save the Excel workbook.
             using var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                // Set `Title` to the result of calling `L` with `$"Сохранить {format}"`, `$"Save {format}"`.
-                Title = L($"Сохранить {format}", $"Save {format}"),
+                // Show the dialog title in the selected language.
+                Title = L("Сохранить Excel", "Save Excel"),
                 // Set `SuggestedStartLocation` to `downloads`.
                 SuggestedStartLocation = downloads,
                 // Set `SuggestedFileName` to `fileName`.
                 SuggestedFileName = fileName,
-                // Set `DefaultExtension` to `extension`.
-                DefaultExtension = extension,
-                // Set `FileTypeChoices` to `[new FilePickerFileType(format) { Patterns = [$"*.{extension}"] }]`.
-                FileTypeChoices = [new FilePickerFileType(format) { Patterns = [$"*.{extension}"] }]
+                // Add the workbook extension when the name has no extension.
+                DefaultExtension = "xlsx",
+                // Offer the Excel file type in the save dialog.
+                FileTypeChoices = [new FilePickerFileType("Excel") { Patterns = ["*.xlsx"] }]
             });
             // Stop here if `file` is null.
             if (file is null) return;
@@ -426,19 +391,13 @@ internal sealed partial class MainWindow
             // Run this branch if `path` is not null.
             if (path is not null)
             {
-                // Run this branch if `excel` is true.
-                if (excel)
-                    // Call `Save` with `path`, `transactions`, `language`.
-                    StatementWorkbook.Save(path, transactions, language);
-                // Run this branch when the earlier condition is false.
-                else
-                    // Call `Save` with `path`, `StatementCsv.Create(transactions)`.
-                    StatementCsv.Save(path, StatementCsv.Create(transactions));
+                // Write the workbook safely to the chosen local path.
+                StatementWorkbook.Save(path, transactions, language);
                 // Set `lastStatementFolder` to the result of calling `GetDirectoryName` with `path`.
                 lastStatementFolder = Path.GetDirectoryName(path);
             }
-            // Otherwise, test whether `excel` is true.
-            else if (excel)
+            // Write through the file provider when it has no local path.
+            else
             {
                 // Use `buffer` for a new `MemoryStream` and dispose of it when the scope ends.
                 using var buffer = new MemoryStream();
@@ -453,28 +412,15 @@ internal sealed partial class MainWindow
                 // Wait for calling `CopyToAsync` with `output` to finish.
                 await buffer.CopyToAsync(output);
             }
-            // Run this branch when the earlier condition is false.
-            else
-            {
-                // Use `output` for the result after awaiting calling `OpenWriteAsync` and dispose of it when the scope ends.
-                await using var output = await file.OpenWriteAsync();
-                // Run this branch if `output.CanSeek` is true.
-                if (output.CanSeek) output.SetLength(0);
-                // Write `output` through `StatementCsv`.
-                StatementCsv.Write(output, StatementCsv.Create(transactions));
-            }
-            // Show the result of calling `L` with `"Файл Excel сохранён"`, `"Excel file saved"` or the result of calling `L`
-            // with `"CSV сохранён"`, `"CSV saved"` based on the condition as feedback in the window.
-            Feedback(excel ? L("Файл Excel сохранён", "Excel file saved") : L("CSV сохранён", "CSV saved"));
+            // Confirm that the workbook was saved.
+            Feedback(L("Файл Excel сохранён", "Excel file saved"));
         }
         // Handle Exception when `IsFileError` returns true.
         catch (Exception exception) when (IsFileError(exception))
         {
-            // Show the result of calling `L` with `$"Не удалось сохранить {format}. Проверьте доступ к выбранной папке."`,
-            // `$"Couldn't save the {format} file. Check access to the selected folder."` as feedback in the window.
-            Feedback(L($"Не удалось сохранить {format}. Проверьте доступ к выбранной папке.",
-                // Supply formatted text using `format` as part of the surrounding call or data.
-                $"Couldn't save the {format} file. Check access to the selected folder."), error: true);
+            // Tell the user if the workbook could not be saved.
+            Feedback(L("Не удалось сохранить Excel. Проверьте доступ к выбранной папке.",
+                "Couldn't save the Excel file. Check access to the selected folder."), error: true);
         }
     }
 

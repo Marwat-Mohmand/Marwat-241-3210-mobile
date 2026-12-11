@@ -92,8 +92,8 @@ public static class StatementWorkbook
         // Write `path` through `AtomicFile`.
         AtomicFile.Write(path, output => Write(output, transactions, language));
 
-    // Use the value chosen for `category`.
-    private static string RussianCategory(Category category) => category switch
+    // Share the Russian category names with the statement importer.
+    internal static string RussianCategory(Category category) => category switch
     {
         // For `Category.Food`, use `"Еда"`.
         Category.Food => "Еда",

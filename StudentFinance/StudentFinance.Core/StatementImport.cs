@@ -4,6 +4,10 @@ using System.Globalization;
 using System.Security.Cryptography;
 // Import tools for building text and converting it between bytes and characters.
 using System.Text;
+// Read Excel cells and handle invalid workbook files.
+using System.Xml;
+using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Packaging;
 // Import TextFieldParser for reading quoted cells and separators in CSV files.
 using Microsoft.VisualBasic.FileIO;
 
@@ -25,10 +29,10 @@ public static class StatementImport
     // Limit the number of rows that can be processed in one import preview.
     public const int MaximumRows = 2_000;
 
-    // Accept these English and Russian names for the CSV date column.
+    // Accept these English and Russian names for the statement date column.
     private static readonly string[] Dates = ["date", "transaction date", "дата", "дата операции"];
     // Accept these names for the transaction amount column.
-    private static readonly string[] Amounts = ["amount", "sum", "сумма", "сумма операции"];
+    private static readonly string[] Amounts = ["amount", "sum", "amount, ₽", "сумма", "сумма операции", "сумма, ₽"];
     // Accept these column names for the transaction description or merchant.
     private static readonly string[] Descriptions = ["description", "merchant", "details", "описание", "назначение", "назначение платежа", "операция"];
     // Recognize column names for the income or expense indicator.
@@ -96,124 +100,138 @@ public static class StatementImport
         }
     }
 
-    // Read the statement rows, suggest categories, and flag potential duplicates before saving anything.
+    // Read a CSV statement using its delimiter, then apply the shared preview rules.
     public static IReadOnlyList<ImportRow> Preview(string csv, IEnumerable<Transaction> existing)
     {
-        // Track how many times each transaction key is already present in the ledger.
-        var savedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        // Use `transaction` for each item in `existing`.
-        foreach (var transaction in existing)
-        {
-            // Keep the result of calling `Key` with `transaction`, `""` in `contentKey`.
-            string contentKey = Key(transaction, "");
-            // Count how many saved transactions already match the row’s normalized content.
-            savedCounts[contentKey] = savedCounts.GetValueOrDefault(contentKey) + 1;
-            // Run this branch if `transaction.ImportKey` matches `{ } sourceKey` and `Equals` returns false.
-            if (transaction.ImportKey is { } sourceKey && !StringComparer.OrdinalIgnoreCase.Equals(contentKey, sourceKey))
-                // Also count the original import key when an edited transaction has a different content key.
-                savedCounts[sourceKey] = savedCounts.GetValueOrDefault(sourceKey) + 1;
-        }
-        // Count matching rows as they appear in this file so repeated purchases are handled by occurrence.
-        var occurrences = new Dictionary<string, int>();
-        // Keep a new `List<ImportRow>` in `rows`.
-        var rows = new List<ImportRow>();
-        // Use `delimiter` for each item in `new[] { ";", ",", "\t" }`.
+        // Try the supported delimiters until the required headers match.
         foreach (string delimiter in new[] { ";", ",", "\t" })
         {
-            // Use `parser` for a new `TextFieldParser` and dispose of it when the scope ends.
             using var parser = new TextFieldParser(new StringReader(csv));
-            // Call `SetDelimiters` with `delimiter`.
             parser.SetDelimiters(delimiter);
-            // Leave the loop or switch if `parser.EndOfData` is true.
             if (parser.EndOfData) break;
-            // Keep `header` available for the following steps.
+
             string[]? header;
-            // Run the operation inside a try block so exceptions can be handled below.
             try { header = parser.ReadFields(); }
-            // Handle MalformedLineException.
             catch (MalformedLineException) { continue; }
-            // Skip this item if `header` is null.
-            if (header is null) continue;
-
-            // Keep the result of calling `ToArray` in `names`.
-            var names = header.Select(value => Normalize(value).Replace('_', ' ')).ToArray();
-            // Keep the result of calling `Column` with `Dates` in `date`.
-            int date = Column(Dates), amount = Column(Amounts), description = Column(Descriptions);
-            // Keep the result of calling `Column` with `Directions` in `type`.
-            int type = Column(Directions), currency = Column(Currencies);
-            // Keep the result of calling `Column` with `References` in `reference`.
-            int reference = Column(References), category = Column(CategoryHeaders);
-            // Keep the result of calling `Column` with `["escaped description"]` in `escapedDescription`.
-            int escapedDescription = Column(["escaped description"]);
-            // Skip this item if `date` is below `0` or `amount` is below `0` or `description` is below `0`.
-            if (date < 0 || amount < 0 || description < 0) continue;
-
-            // Keep looping while `parser.EndOfData` is false.
-            while (!parser.EndOfData)
-            {
-                // Reject the input if `rows.Count` equals `MaximumRows`.
-                if (rows.Count == MaximumRows)
-                    // Signal the problem by throwing a new `InvalidDataException` using `"Statement exceeds 2,000 rows."`.
-                    throw new InvalidDataException("Statement exceeds 2,000 rows.");
-                // Keep `(int)parser.LineNumber` in `line`.
-                int line = (int)parser.LineNumber;
-                // Keep `fields` available for the following steps.
-                string[]? fields;
-                // Run the operation inside a try block so exceptions can be handled below.
-                try { fields = parser.ReadFields(); }
-                // Handle MalformedLineException.
-                catch (MalformedLineException)
-                {
-                    // Add a new value of the expected type using `line`, `null`, `ImportIssue.MissingField` to `rows`.
-                    rows.Add(new(line, null, Issue: ImportIssue.MissingField));
-                    // Skip to the next loop item.
-                    continue;
-                }
-                // Skip this item if `fields` is null.
-                if (fields is null) continue;
-                // Define `Read` for use inside this method.
-                string Read(int index) => index >= 0 && index < fields.Length ? fields[index].Trim() : "";
-                // Keep the result of calling `Read` with `description` in `note`.
-                string note = Read(description);
-                // Run this branch if the result of calling `Read` with `escapedDescription` equals `"1"` and `StartsWith`
-                // returns true and `StartsWithFormula` returns true.
-                if (Read(escapedDescription) == "1" && note.StartsWith('\'') && StatementCsv.StartsWithFormula(note[1..]))
-                    // Remove the protective apostrophe added by the app’s CSV exporter.
-                    note = note[1..];
-                // Keep the result of calling `Parse` with `line`, `Read(date)`, `Read(amount)` and the remaining inputs in
-                // `row`.
-                var row = Parse(line, Read(date), Read(amount), note, Read(type), Read(currency), Read(category));
-                // Run this branch if `row.Transaction` matches `{ } transaction`.
-                if (row.Transaction is { } transaction)
-                {
-                    // Keep the result of calling `Read` with `reference` in `externalReference`.
-                    string externalReference = Read(reference);
-                    // Keep the result of calling `Key` with `transaction`, `externalReference` in `key`.
-                    string key = Key(transaction, externalReference);
-                    // Keep `occurrences.GetValueOrDefault(key)` plus `1` in `count`.
-                    int count = occurrences.GetValueOrDefault(key) + 1;
-                    // Remember each occurrence so identical legitimate purchases can be handled by count.
-                    occurrences[key] = count;
-                    // Keep `count <= savedCounts.GetValueOrDefault(key) || (externalReference.Length > …` in `duplicate`.
-                    bool duplicate = count <= savedCounts.GetValueOrDefault(key) || (externalReference.Length > 0 && count > 1);
-                    // Make a new preview row with the import key and duplicate flag attached.
-                    row = row with { Transaction = transaction with { ImportKey = key }, IsDuplicate = duplicate };
-                }
-                // Add `row` to `rows`.
-                rows.Add(row);
-            }
-            // Return `rows`.
-            return rows;
-
-            // Define `Column` for use inside this method.
-            int Column(string[] aliases) => Array.FindIndex(names, name => aliases.Contains(name));
+            if (header is not null && FindColumns(header) is { } columns)
+                return PreviewRows(columns, CsvRows(parser), existing);
         }
-        // Signal the problem by throwing a new `InvalidDataException` using
-        // `"Expected date, amount and description columns."`.
         throw new InvalidDataException("Expected date, amount and description columns.");
     }
 
-    // Convert one CSV row into a transaction or report why its fields are invalid.
+    // Read the first worksheet of an Excel file and preview its transactions.
+    public static IReadOnlyList<ImportRow> PreviewWorkbook(Stream input, IEnumerable<Transaction> existing)
+    {
+        try
+        {
+            using var workbook = new XLWorkbook(input);
+            var sheet = workbook.Worksheets.FirstOrDefault()
+                ?? throw new InvalidDataException("The workbook has no worksheets.");
+            // Use the first row as the header so reordered columns can still be imported.
+            int lastColumn = sheet.Row(1).LastCellUsed()?.Address.ColumnNumber ?? 0;
+            var header = Enumerable.Range(1, lastColumn).Select(column => ReadCell(sheet.Cell(1, column)));
+            var columns = FindColumns(header)
+                ?? throw new InvalidDataException("Expected date, amount and description columns.");
+            var rows = sheet.RowsUsed().Where(row => row.RowNumber() > 1)
+                .Select(row => (row.RowNumber(), (Func<int, string>)(column => ReadCell(row.Cell(column + 1)))));
+            return PreviewRows(columns, rows, existing);
+        }
+        catch (Exception exception) when (exception is OpenXmlPackageException or XmlException
+            or ArgumentException or FormatException or NotSupportedException)
+        {
+            throw new InvalidDataException("The Excel workbook could not be read.", exception);
+        }
+    }
+
+    // Read typed Excel values without using the display format or evaluating formulas.
+    private static string ReadCell(IXLCell cell)
+    {
+        var value = cell.CachedValue;
+        return value.Type switch
+        {
+            XLDataType.DateTime => value.GetDateTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            XLDataType.Number => value.GetNumber().ToString("G15", CultureInfo.InvariantCulture),
+            XLDataType.Text => value.GetText().Trim(),
+            _ => ""
+        };
+    }
+
+    // Keep the original file line for error messages, including malformed CSV rows.
+    private static IEnumerable<(int Line, Func<int, string> Read)> CsvRows(TextFieldParser parser)
+    {
+        while (!parser.EndOfData)
+        {
+            int line = (int)parser.LineNumber;
+            string[]? fields;
+            try { fields = parser.ReadFields(); }
+            catch (MalformedLineException) { fields = []; }
+            if (fields is not null)
+                yield return (line, column => column < fields.Length ? fields[column].Trim() : "");
+        }
+    }
+
+    // Match English and Russian headings and keep optional columns where present.
+    private static StatementColumns? FindColumns(IEnumerable<string> header)
+    {
+        var names = header.Select(value => Normalize(value).Replace('_', ' ')).ToArray();
+        int date = Column(Dates), amount = Column(Amounts), description = Column(Descriptions);
+        return date < 0 || amount < 0 || description < 0
+            ? null
+            : new StatementColumns(date, amount, description, Column(Directions), Column(Currencies),
+                Column(References), Column(CategoryHeaders), Column(["escaped description"]));
+
+        int Column(string[] aliases) => Array.FindIndex(names, name => aliases.Contains(name));
+    }
+
+    // Share validation, categorization, and duplicate detection across statement formats.
+    private static IReadOnlyList<ImportRow> PreviewRows(StatementColumns columns,
+        IEnumerable<(int Line, Func<int, string> Read)> records, IEnumerable<Transaction> existing)
+    {
+        var savedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var transaction in existing)
+        {
+            string contentKey = Key(transaction, "");
+            savedCounts[contentKey] = savedCounts.GetValueOrDefault(contentKey) + 1;
+            // Retain the original import key when the transaction was edited after import.
+            if (transaction.ImportKey is { } sourceKey && !StringComparer.OrdinalIgnoreCase.Equals(contentKey, sourceKey))
+                savedCounts[sourceKey] = savedCounts.GetValueOrDefault(sourceKey) + 1;
+        }
+
+        var occurrences = new Dictionary<string, int>();
+        var rows = new List<ImportRow>();
+        foreach (var (line, readCell) in records)
+        {
+            if (rows.Count == MaximumRows)
+                throw new InvalidDataException("Statement exceeds 2,000 rows.");
+
+            string Read(int column) => column < 0 ? "" : readCell(column);
+            string note = Read(columns.Description);
+            // Restore descriptions protected by the earlier CSV exporter.
+            if (Read(columns.EscapedDescription) == "1" && note.StartsWith('\'') && StatementCsv.StartsWithFormula(note[1..]))
+                note = note[1..];
+            var row = Parse(line, Read(columns.Date), Read(columns.Amount), note, Read(columns.Type),
+                Read(columns.Currency), Read(columns.Category));
+
+            if (row.Transaction is { } transaction)
+            {
+                string externalReference = Read(columns.Reference);
+                string key = Key(transaction, externalReference);
+                int count = occurrences.GetValueOrDefault(key) + 1;
+                occurrences[key] = count;
+                // Count repeated purchases and treat repeated references as duplicates.
+                bool duplicate = count <= savedCounts.GetValueOrDefault(key) || (externalReference.Length > 0 && count > 1);
+                row = row with { Transaction = transaction with { ImportKey = key }, IsDuplicate = duplicate };
+            }
+            rows.Add(row);
+        }
+        return rows;
+    }
+
+    // Keep the position of each recognized statement column.
+    private sealed record StatementColumns(int Date, int Amount, int Description, int Type, int Currency,
+        int Reference, int Category, int EscapedDescription);
+
+    // Convert a statement row into a transaction or report why its fields are invalid.
     private static ImportRow Parse(int line, string rawDate, string rawAmount, string description, string rawType,
         // Accept `rawCurrency` as an input.
         string rawCurrency, string rawCategory)
@@ -265,15 +283,13 @@ public static class StatementImport
             // Return a new value of the expected type using `line`, `null`, `ImportIssue.InvalidDirection`.
             return new(line, null, Issue: ImportIssue.InvalidDirection);
 
-        // If `Contains` returns true and `TryParse` returns true and `IsCategoryValid` returns true, return a new value of
-        // the expected type.
-        if (Enum.GetNames<Category>().Contains(rawCategory, StringComparer.OrdinalIgnoreCase)
-            // Also require that `TryParse` returns true.
-            && Enum.TryParse(rawCategory, ignoreCase: true, out Category explicitCategory)
-            // Also require that `IsCategoryValid` returns true.
-            && Ledger.IsCategoryValid(direction, explicitCategory))
-            // Return a new value of the expected type.
-            return new(line, new Transaction(Guid.NewGuid(), date, direction, Math.Abs(amount), explicitCategory, description));
+        // Keep a valid category explicitly named in English or Russian.
+        foreach (var explicitCategory in Ledger.CategoriesFor(direction))
+        {
+            if (string.Equals(rawCategory, explicitCategory.ToString(), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(rawCategory, StatementWorkbook.RussianCategory(explicitCategory), StringComparison.OrdinalIgnoreCase))
+                return new(line, new Transaction(Guid.NewGuid(), date, direction, Math.Abs(amount), explicitCategory, description));
+        }
 
         // Keep the result of calling `Normalize` with `rawCategory + " " + description` in `search`.
         string search = Normalize(rawCategory + " " + description);

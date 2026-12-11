@@ -13,6 +13,7 @@ public sealed class RectangleShape
     public event EventHandler? Changed;
 
     // Set up a new `RectangleShape` instance and connect its starting values or handlers.
+   // The constructor and Resize check that the dimensions are valid.”
     public RectangleShape(int width, int height)
     {
         // Call `Validate` with `width`, `height`.
